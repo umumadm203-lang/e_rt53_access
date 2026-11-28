@@ -547,9 +547,14 @@
     const SUPABASE_ANON_KEY = 'MASUKKAN_ANON_KEY_KAMU_DI_SINI';
     const DOC_ID = 'rt53_main';
 
-    const supabaseClient = (SUPABASE_ANON_KEY !== 'MASUKKAN_ANON_KEY_KAMU_DI_SINI' && window.supabase)
-      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
-      : null;
+    let supabaseClient = null;
+    try {
+      if (SUPABASE_ANON_KEY && SUPABASE_ANON_KEY !== 'MASUKKAN_ANON_KEY_KAMU_DI_SINI' && window.supabase) {
+        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY.trim());
+      }
+    } catch (err) {
+      console.error('Inisialisasi Supabase gagal:', err);
+    }
 
     // STATE & PENYIMPANAN LOKAL
     const DB_KEY = 'ert53_data_v1';
@@ -567,24 +572,30 @@
       notulen: []
     };
 
+    function salinDefaultState() {
+      return JSON.parse(JSON.stringify(defaultState));
+    }
+
     function normalisasiState(parsed) {
+      const base = salinDefaultState();
+      if (!parsed || typeof parsed !== 'object') return base;
       return {
-        ...structuredClone(defaultState),
-        ...(parsed || {}),
-        warga: Array.isArray(parsed?.warga) ? parsed.warga : defaultState.warga,
-        surat: Array.isArray(parsed?.surat) ? parsed.surat : [],
-        kas: Array.isArray(parsed?.kas) ? parsed.kas : defaultState.kas,
-        notulen: Array.isArray(parsed?.notulen) ? parsed.notulen : []
+        namaRT: typeof parsed.namaRT === 'string' && parsed.namaRT.trim() ? parsed.namaRT : base.namaRT,
+        pengumuman: typeof parsed.pengumuman === 'string' && parsed.pengumuman.trim() ? parsed.pengumuman : base.pengumuman,
+        warga: Array.isArray(parsed.warga) ? parsed.warga : base.warga,
+        surat: Array.isArray(parsed.surat) ? parsed.surat : [],
+        kas: Array.isArray(parsed.kas) ? parsed.kas : base.kas,
+        notulen: Array.isArray(parsed.notulen) ? parsed.notulen : []
       };
     }
 
     function muatStateAman() {
       try {
         const raw = localStorage.getItem(DB_KEY);
-        if (!raw) return structuredClone(defaultState);
+        if (!raw) return salinDefaultState();
         return normalisasiState(JSON.parse(raw));
       } catch (_) {
-        return structuredClone(defaultState);
+        return salinDefaultState();
       }
     }
 
@@ -633,11 +644,11 @@
         .eq('id', DOC_ID)
         .maybeSingle();
 
-      if (!error && data?.data) {
+      if (!error && data && data.data) {
         isSyncingFromRemote = true;
         state = normalisasiState(data.data);
         simpanLokalSaja();
-        if (currentUser?.role === 'superadmin') {
+        if (currentUser && currentUser.role === 'superadmin') {
           document.getElementById('inputNamaRT').value = state.namaRT;
           document.getElementById('inputPengumuman').value = state.pengumuman;
         }
@@ -650,12 +661,12 @@
           'postgres_changes',
           { event: '*', schema: 'public', table: 'ert53_state', filter: `id=eq.${DOC_ID}` },
           (payload) => {
-            const incoming = payload.new?.data;
+            const incoming = payload.new && payload.new.data;
             if (!incoming) return;
             isSyncingFromRemote = true;
             state = normalisasiState(incoming);
             simpanLokalSaja();
-            if (currentUser?.role === 'superadmin') {
+            if (currentUser && currentUser.role === 'superadmin') {
               document.getElementById('inputNamaRT').value = state.namaRT;
               document.getElementById('inputPengumuman').value = state.pengumuman;
             }
@@ -701,7 +712,7 @@
         return;
       }
       currentUser = { role: 'warga', nama: `${nama} (${blok})` };
-      sessionStorage.setItem('ert53_user', JSON.stringify(currentUser));
+      try { sessionStorage.setItem('ert53_user', JSON.stringify(currentUser)); } catch (_) {}
       tutupModalLogin();
       terapkanHakAkses();
     }
@@ -719,14 +730,14 @@
         bendahara: 'Bendahara RT'
       };
       currentUser = { role, nama: labelMap[role] };
-      sessionStorage.setItem('ert53_user', JSON.stringify(currentUser));
+      try { sessionStorage.setItem('ert53_user', JSON.stringify(currentUser)); } catch (_) {}
       tutupModalLogin();
       terapkanHakAkses();
     }
 
     function logout() {
       currentUser = null;
-      sessionStorage.removeItem('ert53_user');
+      try { sessionStorage.removeItem('ert53_user'); } catch (_) {}
       terapkanHakAkses();
     }
 
@@ -917,12 +928,8 @@
       printArea.innerHTML = '';
     }
 
-    // KONFIGURASI SUPABASE
-const SUPABASE_URL = 'https://tqmifufjhkehbgccajww.supabase.co';
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRxbWlmdWZqaGtlaGJnY2Nhand3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3MDIwOTIsImV4cCI6MjExMTI3ODA5Mn0.0GmiI_6QbTMwZegUl9V0Evpj6vuzTDIp-kGiG4JGgKk';
-const DOC_ID = 'rt53_main';
-    
     // INISIALISASI SAAT HALAMAN DIBUKA
+    renderSemua();
     terapkanHakAkses();
     muatDanPantauSupabase();
   </script>
