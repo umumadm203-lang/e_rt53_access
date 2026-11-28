@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>e_RT53 Access - Sistem Informasi Rukun Tetangga</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
       --primary: #800000;
@@ -541,9 +542,18 @@
   <div id="printArea" class="hidden"></div>
 
   <script>
+    // KONFIGURASI SUPABASE
+    const SUPABASE_URL = 'https://tqmifufjhkehbgccajww.supabase.co';
+    const SUPABASE_ANON_KEY = 'MASUKKAN_ANON_KEY_KAMU_DI_SINI';
+    const DOC_ID = 'rt53_main';
+
+    const supabaseClient = (SUPABASE_ANON_KEY !== 'MASUKKAN_ANON_KEY_KAMU_DI_SINI' && window.supabase)
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
+
     // STATE & PENYIMPANAN LOKAL
     const DB_KEY = 'ert53_data_v1';
-    let state = JSON.parse(localStorage.getItem(DB_KEY)) || {
+    const defaultState = {
       namaRT: 'e_RT53 Access',
       pengumuman: 'Selamat datang di Portal Resmi e_RT53 Access. Silakan login menggunakan akun Warga untuk mengajukan surat pengantar.',
       warga: [
@@ -557,11 +567,102 @@
       notulen: []
     };
 
-    let currentUser = JSON.parse(sessionStorage.getItem('ert53_user')) || null;
+    function normalisasiState(parsed) {
+      return {
+        ...structuredClone(defaultState),
+        ...(parsed || {}),
+        warga: Array.isArray(parsed?.warga) ? parsed.warga : defaultState.warga,
+        surat: Array.isArray(parsed?.surat) ? parsed.surat : [],
+        kas: Array.isArray(parsed?.kas) ? parsed.kas : defaultState.kas,
+        notulen: Array.isArray(parsed?.notulen) ? parsed.notulen : []
+      };
+    }
 
-    function simpanState() {
-      localStorage.setItem(DB_KEY, JSON.stringify(state));
+    function muatStateAman() {
+      try {
+        const raw = localStorage.getItem(DB_KEY);
+        if (!raw) return structuredClone(defaultState);
+        return normalisasiState(JSON.parse(raw));
+      } catch (_) {
+        return structuredClone(defaultState);
+      }
+    }
+
+    function muatUserAman() {
+      try {
+        return JSON.parse(sessionStorage.getItem('ert53_user')) || null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    let state = muatStateAman();
+    let currentUser = muatUserAman();
+    let isSyncingFromRemote = false;
+
+    function simpanLokalSaja() {
+      try {
+        localStorage.setItem(DB_KEY, JSON.stringify(state));
+      } catch (_) {}
       renderSemua();
+    }
+
+    async function simpanState() {
+      simpanLokalSaja();
+      if (!supabaseClient || isSyncingFromRemote) return;
+
+      const { error } = await supabaseClient
+        .from('ert53_state')
+        .upsert({
+          id: DOC_ID,
+          data: state,
+          updated_at: new Date().toISOString()
+        });
+
+      if (error) {
+        console.error('Gagal sinkron ke Supabase:', error.message);
+      }
+    }
+
+    async function muatDanPantauSupabase() {
+      if (!supabaseClient) return;
+
+      const { data, error } = await supabaseClient
+        .from('ert53_state')
+        .select('data')
+        .eq('id', DOC_ID)
+        .maybeSingle();
+
+      if (!error && data?.data) {
+        isSyncingFromRemote = true;
+        state = normalisasiState(data.data);
+        simpanLokalSaja();
+        if (currentUser?.role === 'superadmin') {
+          document.getElementById('inputNamaRT').value = state.namaRT;
+          document.getElementById('inputPengumuman').value = state.pengumuman;
+        }
+        isSyncingFromRemote = false;
+      }
+
+      supabaseClient
+        .channel('ert53-realtime-channel')
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'ert53_state', filter: `id=eq.${DOC_ID}` },
+          (payload) => {
+            const incoming = payload.new?.data;
+            if (!incoming) return;
+            isSyncingFromRemote = true;
+            state = normalisasiState(incoming);
+            simpanLokalSaja();
+            if (currentUser?.role === 'superadmin') {
+              document.getElementById('inputNamaRT').value = state.namaRT;
+              document.getElementById('inputPengumuman').value = state.pengumuman;
+            }
+            isSyncingFromRemote = false;
+          }
+        )
+        .subscribe();
     }
 
     // NAVIGASI FOOTER AKSES CEPAT
@@ -656,6 +757,8 @@
 
         if (currentUser.role === 'superadmin') {
           document.querySelectorAll('.role-superadmin, .role-sekretaris, .role-bendahara').forEach(el => el.classList.remove('hidden'));
+          document.getElementById('inputNamaRT').value = state.namaRT;
+          document.getElementById('inputPengumuman').value = state.pengumuman;
         } else if (currentUser.role === 'sekretaris') {
           document.querySelectorAll('.role-sekretaris').forEach(el => el.classList.remove('hidden'));
         } else if (currentUser.role === 'bendahara') {
@@ -734,6 +837,7 @@
     // RENDER TAMPILAN
     function renderSemua() {
       document.getElementById('headerTitle').textContent = state.namaRT;
+      document.title = `${state.namaRT} - Sistem Informasi Rukun Tetangga`;
       document.getElementById('teksPengumuman').textContent = state.pengumuman;
       document.getElementById('statWarga').textContent = state.warga.length;
       document.getElementById('statSurat').textContent = state.surat.length;
@@ -778,21 +882,44 @@
     function unduhCSV(tipe) {
       const data = state[tipe];
       if (!data || !data.length) return alert('Data masih kosong.');
-      const headers = Object.keys(data[0]).join(',');
-      const rows = data.map(obj => Object.values(obj).map(v => `"${v}"`).join(',')).join('\n');
-      const blob = new Blob([headers + '\n' + rows], { type: 'text/csv;charset=utf-8;' });
+      const headers = Object.keys(data[0]).map(h => `"${String(h).replace(/"/g, '""')}"`).join(',');
+      const rows = data.map(obj => Object.values(obj).map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob(['\uFEFF' + headers + '\n' + rows], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
-      link.href = URL.createObjectURL(blob);
+      link.href = url;
       link.download = `laporan_${tipe}_rt53.csv`;
       link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
     function cetakLaporan(tipe) {
+      const printArea = document.getElementById('printArea');
+      const data = state[tipe] || [];
+      let isiTabel = '<p>Tidak ada data untuk dicetak.</p>';
+
+      if (tipe === 'notulen' && data.length) {
+        isiTabel = `
+          <table border="1" cellpadding="8" cellspacing="0" style="width:100%; border-collapse:collapse;">
+            <thead><tr><th>Tanggal</th><th>Judul</th><th>Ringkasan</th></tr></thead>
+            <tbody>${data.map(n => `<tr><td>${n.tanggal}</td><td>${n.judul}</td><td>${n.isi}</td></tr>`).join('')}</tbody>
+          </table>`;
+      }
+
+      printArea.innerHTML = `
+        <h2>${state.namaRT} — Laporan ${tipe.toUpperCase()}</h2>
+        <p style="margin:8px 0 16px;">Tanggal Cetak: ${new Date().toLocaleDateString('id-ID')}</p>
+        ${isiTabel}
+      `;
+      printArea.classList.remove('hidden');
       window.print();
+      printArea.classList.add('hidden');
+      printArea.innerHTML = '';
     }
 
     // INISIALISASI SAAT HALAMAN DIBUKA
     terapkanHakAkses();
+    muatDanPantauSupabase();
   </script>
 </body>
 </html>
