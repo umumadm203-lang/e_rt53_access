@@ -4,448 +4,443 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>e_RT53 Access - Sistem Informasi Rukun Tetangga</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Firebase SDK (Compat versi 9 agar mudah dipakai di satu file HTML) -->
-  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
   <style>
-    .tab-content { display: none; }
-    .tab-content.active { display: block; }
-    .nav-btn.active { background-color: #1d4ed8; color: #ffffff; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body { background-color: #f3f4f6; color: #1f2937; padding-bottom: 85px; }
+
+    /* Header Merah Marun */
+    header {
+      background: linear-gradient(135deg, #7f1d1d, #991b1b);
+      color: #ffffff;
+      padding: 18px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+    header h1 { font-size: 1.35rem; font-weight: 700; }
+    header p { font-size: 0.8rem; color: #fecaca; margin-top: 2px; }
+    .btn-login {
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.45);
+      color: #fff;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-login:hover { background: rgba(255,255,255,0.22); }
+
+    /* Container & Kartu */
+    .container { max-width: 1100px; margin: 20px auto; padding: 0 16px; }
+    .tab-page { display: none; }
+    .tab-page.active { display: block; }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .card {
+      background: #fff;
+      border-radius: 14px;
+      padding: 18px 20px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+      border-left: 4px solid #881337;
+    }
+    .card-title { font-size: 0.8rem; color: #6b7280; margin-bottom: 8px; }
+    .card-value { font-size: 1.65rem; font-weight: 700; color: #881337; }
+
+    .box {
+      background: #fff;
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+      border-top: 3px solid #881337;
+      margin-bottom: 16px;
+    }
+    .box h3 { color: #881337; font-size: 1rem; margin-bottom: 12px; }
+    .banner-info {
+      background: #fef2f2;
+      border-left: 4px solid #881337;
+      padding: 14px 16px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      color: #374151;
+    }
+
+    /* Form & List */
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 12px; }
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      font-size: 0.9rem;
+    }
+    .btn-primary {
+      background: #881337;
+      color: #fff;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary:hover { background: #70102d; }
+    .list-item {
+      padding: 12px;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      margin-top: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.9rem;
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #ffffff;
+      border-top: 1px solid #e5e7eb;
+      display: flex;
+      justify-content: space-around;
+      padding: 8px 4px;
+      z-index: 40;
+    }
+    .nav-item {
+      background: none;
+      border: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 16px;
+      border-radius: 10px;
+      color: #4b5563;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .nav-item span.icon { font-size: 1.2rem; }
+    .nav-item.active { background: #fef2f2; color: #881337; }
+
+    /* Modal Login */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      background: #fff;
+      width: 100%;
+      max-width: 400px;
+      border-radius: 14px;
+      padding: 22px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .modal-header h3 { color: #881337; }
+    .close-btn { background: none; border: none; font-size: 1.4rem; cursor: pointer; color: #6b7280; }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 4px; color: #374151; }
+    .hidden { display: none !important; }
   </style>
 </head>
-<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+<body>
 
-  <!-- Header -->
-  <header class="bg-blue-700 text-white shadow-md">
-    <div class="max-w-5xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <h1 class="text-xl font-bold tracking-tight">e_RT53 Access</h1>
-        <p class="text-xs text-blue-100">Sistem Informasi & Administrasi Rukun Tetangga 53</p>
-      </div>
-      <div class="flex items-center gap-2">
-        <span id="userBadge" class="hidden text-xs bg-blue-900 px-3 py-1.5 rounded-full font-medium"></span>
-        <button id="btnOpenLogin" type="button" class="bg-white text-blue-700 hover:bg-blue-50 font-semibold text-sm px-4 py-2 rounded-lg shadow transition">
-          Login Warga / Pengurus
-        </button>
-        <button id="btnLogout" type="button" class="hidden bg-red-600 hover:bg-red-700 text-white font-semibold text-sm px-4 py-2 rounded-lg shadow transition">
-          Keluar
-        </button>
-      </div>
+  <header>
+    <div>
+      <h1>e_RT53 Access</h1>
+      <p id="subHeader">Sistem Informasi Rukun Tetangga</p>
     </div>
-
-    <!-- Navigasi Tab -->
-    <nav class="bg-blue-800">
-      <div class="max-w-5xl mx-auto px-4 flex overflow-x-auto gap-1 py-2">
-        <button type="button" data-tab="beranda" class="nav-btn active px-4 py-2 rounded-lg text-sm font-medium text-blue-100 hover:bg-blue-700 whitespace-nowrap transition">
-          Beranda
-        </button>
-        <button type="button" data-tab="surat" class="nav-btn px-4 py-2 rounded-lg text-sm font-medium text-blue-100 hover:bg-blue-700 whitespace-nowrap transition">
-          Surat
-        </button>
-        <button type="button" data-tab="warga" class="nav-btn px-4 py-2 rounded-lg text-sm font-medium text-blue-100 hover:bg-blue-700 whitespace-nowrap transition">
-          Warga
-        </button>
-        <button type="button" data-tab="kas" class="nav-btn px-4 py-2 rounded-lg text-sm font-medium text-blue-100 hover:bg-blue-700 whitespace-nowrap transition">
-          Kas RT
-        </button>
-        <button type="button" data-tab="cctv" class="nav-btn px-4 py-2 rounded-lg text-sm font-medium text-blue-100 hover:bg-blue-700 whitespace-nowrap transition">
-          CCTV
-        </button>
-      </div>
-    </nav>
+    <div>
+      <button type="button" id="btnLoginModal" class="btn-login">Login Warga / Pengurus</button>
+      <button type="button" id="btnLogout" class="btn-login hidden">Keluar</button>
+    </div>
   </header>
 
-  <!-- Konten Utama -->
-  <main class="max-w-5xl mx-auto w-full px-4 py-6 flex-1">
-
-    <!-- TAB: BERANDA -->
-    <section id="tab-beranda" class="tab-content active space-y-4">
-      <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
-        <h2 class="text-lg font-bold text-slate-800 mb-2">Selamat Datang di e_RT53 Access</h2>
-        <p class="text-sm text-slate-600">
-          Gunakan menu navigasi di atas untuk mengakses layanan surat pengantar, data warga, laporan kas RT, dan pantauan CCTV lingkungan. Silakan login sebagai Pengurus (Ketua, Sekretaris, Bendahara) untuk mengelola data.
-        </p>
+  <main class="container">
+    <!-- BERANDA -->
+    <section id="page-beranda" class="tab-page active">
+      <div class="stats-grid">
+        <div class="card"><div class="card-title">Total Warga</div><div class="card-value" id="statWarga">0</div></div>
+        <div class="card"><div class="card-title">Surat Masuk</div><div class="card-value" id="statSurat">0</div></div>
+        <div class="card"><div class="card-title">CCTV Aktif</div><div class="card-value">2</div></div>
+        <div class="card"><div class="card-title">Saldo Kas RT</div><div class="card-value" id="statKas">Rp 0</div></div>
       </div>
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
-          <p class="text-xs text-slate-500">Total Kepala Keluarga</p>
-          <p id="statWarga" class="text-2xl font-bold text-blue-700 mt-1">0 KK</p>
-        </div>
-        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
-          <p class="text-xs text-slate-500">Saldo Kas RT</p>
-          <p id="statKas" class="text-2xl font-bold text-emerald-600 mt-1">Rp 0</p>
-        </div>
-        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
-          <p class="text-xs text-slate-500">Pengajuan Surat</p>
-          <p id="statSurat" class="text-2xl font-bold text-amber-600 mt-1">0 Surat</p>
+      <div class="box">
+        <h3>📢 Pengumuman Wilayah RT</h3>
+        <div class="banner-info">
+          Selamat datang di Portal Resmi e_RT53 Access. Silakan login menggunakan akun Warga atau Pengurus untuk mengakses layanan administrasi RT.
         </div>
       </div>
     </section>
 
-    <!-- TAB: SURAT -->
-    <section id="tab-surat" class="tab-content space-y-4">
-      <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
-        <h2 class="text-lg font-bold mb-4">Pengajuan Surat Pengantar RT 53</h2>
-        <form id="formSurat" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <input type="text" id="suratNama" placeholder="Nama Lengkap Pemohon" required class="border rounded-lg px-3 py-2 text-sm" />
-          <input type="text" id="suratNik" placeholder="NIK" required class="border rounded-lg px-3 py-2 text-sm" />
-          <select id="suratJenis" class="border rounded-lg px-3 py-2 text-sm">
-            <option value="Surat Pengantar KTP/KK">Surat Pengantar KTP/KK</option>
-            <option value="Surat Keterangan Domisili">Surat Keterangan Domisili</option>
-            <option value="Surat Keterangan Usaha">Surat Keterangan Usaha</option>
-            <option value="Surat Pengantar Nikah">Surat Pengantar Nikah</option>
-          </select>
-          <input type="text" id="suratKeperluan" placeholder="Keterangan / Keperluan" required class="border rounded-lg px-3 py-2 text-sm" />
-          <button type="submit" class="sm:col-span-2 bg-blue-700 hover:bg-blue-800 text-white font-semibold py-2 rounded-lg text-sm">
-            Kirim Pengajuan Surat
-          </button>
-        </form>
-      </div>
-      <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
-        <h3 class="font-bold text-sm mb-3">Daftar Pengajuan Surat</h3>
-        <div id="listSurat" class="space-y-2 text-sm text-slate-600">Belum ada pengajuan surat.</div>
-      </div>
-    </section>
-
-    <!-- TAB: WARGA -->
-    <section id="tab-warga" class="tab-content space-y-4">
-      <div id="panelAdminWarga" class="hidden bg-white p-6 rounded-xl shadow-sm border border-slate-200">
-        <h2 class="text-lg font-bold mb-4">Tambah Data Warga (Khusus Pengurus)</h2>
-        <form id="formWarga" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <input type="text" id="wargaNama" placeholder="Nama Kepala Keluarga" required class="border rounded-lg px-3 py-2 text-sm" />
-          <input type="text" id="wargaAlamat" placeholder="Blok / Nomor Rumah" required class="border rounded-lg px-3 py-2 text-sm" />
-          <button type="submit" class="bg-blue-700 hover:bg-blue-800 text-white font-semibold py-2 rounded-lg text-sm">
-            Simpan Warga
-          </button>
-        </form>
-      </div>
-      <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
-        <h2 class="text-lg font-bold mb-3">Direktori Warga RT 53</h2>
-        <div id="listWarga" class="space-y-2 text-sm text-slate-600">Memuat data warga...</div>
-      </div>
-    </section>
-
-    <!-- TAB: KAS RT -->
-    <section id="tab-kas" class="tab-content space-y-4">
-      <div id="panelAdminKas" class="hidden bg-white p-6 rounded-xl shadow-sm border border-slate-200">
-        <h2 class="text-lg font-bold mb-4">Catat Transaksi Kas RT (Khusus Bendahara / Pengurus)</h2>
-        <form id="formKas" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
-          <select id="kasTipe" class="border rounded-lg px-3 py-2 text-sm">
-            <option value="masuk">Pemasukan (+)</option>
-            <option value="keluar">Pengeluaran (-)</option>
-          </select>
-          <input type="text" id="kasKet" placeholder="Keterangan (misal: Iuran Bulanan)" required class="border rounded-lg px-3 py-2 text-sm" />
-          <input type="number" id="kasNominal" placeholder="Nominal (Rp)" required class="border rounded-lg px-3 py-2 text-sm" />
-          <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2 rounded-lg text-sm">
-            Catat Kas
-          </button>
-        </form>
-      </div>
-      <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
-        <h2 class="text-lg font-bold mb-3">Riwayat Kas RT 53</h2>
-        <div id="listKas" class="space-y-2 text-sm text-slate-600">Belum ada transaksi kas.</div>
-      </div>
-    </section>
-
-    <!-- TAB: CCTV -->
-    <section id="tab-cctv" class="tab-content space-y-4">
-      <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
-        <h2 class="text-lg font-bold mb-2">Pantauan CCTV Lingkungan RT 53</h2>
-        <p class="text-sm text-slate-600 mb-4">Akses kamera keamanan lingkungan (khusus warga dan pengurus yang sudah login).</p>
-        <div id="cctvLocked" class="p-6 bg-slate-100 rounded-lg text-center text-sm text-slate-600">
-          Silakan klik tombol <strong>Login Warga / Pengurus</strong> di pojok kanan atas untuk melihat tayangan CCTV.
-        </div>
-        <div id="cctvUnlocked" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div class="bg-slate-900 text-white p-4 rounded-lg">
-            <p class="text-xs text-slate-400 mb-2">Kamera 01 - Gerbang Utama</p>
-            <div class="aspect-video bg-slate-800 flex items-center justify-center rounded text-xs text-slate-400">
-              [Stream URL CCTV Gerbang Utama]
-            </div>
+    <!-- SURAT -->
+    <section id="page-surat" class="tab-page">
+      <div class="box">
+        <h3>📄 Pengajuan Surat Pengantar</h3>
+        <form id="formSurat">
+          <div class="form-grid">
+            <input type="text" id="suratNama" placeholder="Nama Lengkap Pemohon" required />
+            <select id="suratJenis">
+              <option value="Surat Pengantar KTP / KK">Surat Pengantar KTP / KK</option>
+              <option value="Surat Keterangan Domisili">Surat Keterangan Domisili</option>
+              <option value="Surat Keterangan Usaha">Surat Keterangan Usaha</option>
+            </select>
+            <input type="text" id="suratKet" placeholder="Keperluan Surat" required />
           </div>
-          <div class="bg-slate-900 text-white p-4 rounded-lg">
-            <p class="text-xs text-slate-400 mb-2">Kamera 02 - Pos Ronda & Balai RT</p>
-            <div class="aspect-video bg-slate-800 flex items-center justify-center rounded text-xs text-slate-400">
-              [Stream URL CCTV Balai RT]
-            </div>
-          </div>
-        </div>
+          <button type="submit" class="btn-primary">Ajukan Surat</button>
+        </form>
+      </div>
+      <div class="box">
+        <h3>Daftar Pengajuan Surat</h3>
+        <div id="listSurat">Belum ada pengajuan surat.</div>
       </div>
     </section>
 
+    <!-- WARGA -->
+    <section id="page-warga" class="tab-page">
+      <div id="adminWargaBox" class="box hidden">
+        <h3>👥 Tambah Data Warga (Pengurus)</h3>
+        <form id="formWarga">
+          <div class="form-grid">
+            <input type="text" id="wargaNama" placeholder="Nama Kepala Keluarga" required />
+            <input type="text" id="wargaBlok" placeholder="Blok / Nomor Rumah" required />
+          </div>
+          <button type="submit" class="btn-primary">Simpan Data Warga</button>
+        </form>
+      </div>
+      <div class="box">
+        <h3>Data Warga RT 53</h3>
+        <div id="listWarga">Belum ada data warga.</div>
+      </div>
+    </section>
+
+    <!-- KAS RT -->
+    <section id="page-kas" class="tab-page">
+      <div id="adminKasBox" class="box hidden">
+        <h3>💰 Catat Kas RT (Bendahara / Pengurus)</h3>
+        <form id="formKas">
+          <div class="form-grid">
+            <select id="kasJenis">
+              <option value="masuk">Pemasukan (+)</option>
+              <option value="keluar">Pengeluaran (-)</option>
+            </select>
+            <input type="text" id="kasKet" placeholder="Keterangan Transaksi" required />
+            <input type="number" id="kasNominal" placeholder="Nominal (Rp)" required />
+          </div>
+          <button type="submit" class="btn-primary">Simpan Transaksi</button>
+        </form>
+      </div>
+      <div class="box">
+        <h3>Laporan Kas RT</h3>
+        <div id="listKas">Belum ada catatan kas.</div>
+      </div>
+    </section>
+
+    <!-- CCTV -->
+    <section id="page-cctv" class="tab-page">
+      <div class="box">
+        <h3>📹 Pantauan CCTV Lingkungan (2 Kamera Aktif)</h3>
+        <div id="cctvGuest" class="banner-info">
+          Silakan klik <strong>Login Warga / Pengurus</strong> di pojok kanan atas untuk membuka akses kamera CCTV.
+        </div>
+        <div id="cctvMember" class="hidden">
+          <div class="list-item"><strong>Kamera 01 - Gerbang Utama RT 53</strong><span style="color:#16a34a;font-weight:700;">● ONLINE</span></div>
+          <div class="list-item"><strong>Kamera 02 - Pos Ronda & Balai RT</strong><span style="color:#16a34a;font-weight:700;">● ONLINE</span></div>
+        </div>
+      </div>
+    </section>
   </main>
 
-  <!-- MODAL LOGIN -->
-  <div id="loginModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center p-4 z-50">
-    <div class="bg-white rounded-xl max-w-md w-full p-6 shadow-xl">
-      <div class="flex items-center justify-between mb-4">
-        <h3 class="text-lg font-bold text-slate-800">Login e_RT53 Access</h3>
-        <button id="btnCloseLogin" type="button" class="text-slate-400 hover:text-slate-600 text-xl font-bold">&times;</button>
+  <!-- Navigasi Bawah -->
+  <nav class="bottom-nav">
+    <button type="button" class="nav-item active" data-target="beranda"><span class="icon">🏠</span><span>Beranda</span></button>
+    <button type="button" class="nav-item" data-target="surat"><span class="icon">📄</span><span>Surat</span></button>
+    <button type="button" class="nav-item" data-target="warga"><span class="icon">👥</span><span>Warga</span></button>
+    <button type="button" class="nav-item" data-target="kas"><span class="icon">💰</span><span>Kas RT</span></button>
+    <button type="button" class="nav-item" data-target="cctv"><span class="icon">📹</span><span>CCTV</span></button>
+  </nav>
+
+  <!-- Modal Login -->
+  <div id="modalLogin" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Login Warga / Pengurus</h3>
+        <button type="button" id="btnCloseModal" class="close-btn">&times;</button>
       </div>
-      <form id="formLogin" class="space-y-4">
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Peran Akses</label>
-          <select id="loginRole" class="w-full border rounded-lg px-3 py-2 text-sm">
-            <option value="warga">Warga RT 53</option>
-            <option value="ketua">Pengurus - Ketua RT</option>
-            <option value="sekretaris">Pengurus - Sekretaris</option>
-            <option value="bendahara">Pengurus - Bendahara</option>
+      <form id="formLogin">
+        <div class="field">
+          <label>Peran</label>
+          <select id="loginRole">
+            <option value="warga">Warga (user: warga53 | pin: 123456)</option>
+            <option value="ketua">Ketua RT (user: ketua | pin: rt53ketua)</option>
+            <option value="sekretaris">Sekretaris (user: sekretaris | pin: rt53sekre)</option>
+            <option value="bendahara">Bendahara (user: bendahara | pin: rt53bend)</option>
           </select>
         </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Username / Nama</label>
-          <input type="text" id="loginUser" placeholder="Masukkan username" required class="w-full border rounded-lg px-3 py-2 text-sm" />
+        <div class="field">
+          <label>Username</label>
+          <input type="text" id="loginUser" placeholder="Masukkan username" required />
         </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">PIN / Password</label>
-          <input type="password" id="loginPass" placeholder="Masukkan PIN" required class="w-full border rounded-lg px-3 py-2 text-sm" />
+        <div class="field">
+          <label>PIN / Password</label>
+          <input type="password" id="loginPass" placeholder="Masukkan PIN" required />
         </div>
-        <p id="loginError" class="hidden text-xs text-red-600 font-medium"></p>
-        <button type="submit" class="w-full bg-blue-700 hover:bg-blue-800 text-white font-semibold py-2.5 rounded-lg text-sm transition">
-          Masuk Sekarang
-        </button>
+        <p id="loginMsg" style="color:#dc2626;font-size:0.8rem;margin-bottom:10px;"></p>
+        <button type="submit" class="btn-primary" style="width:100%;">Masuk</button>
       </form>
     </div>
   </div>
 
   <script>
-    // ==========================================
-    // 1. KONFIGURASI FIREBASE (Ganti dengan milik Anda)
-    // ==========================================
-    const firebaseConfig = {
-      apiKey: "ISI_API_KEY_FIREBASE_ANDA",
-      authDomain: "ISI_PROJECT_ID.firebaseapp.com",
-      databaseURL: "https://ISI_PROJECT_ID-default-rtdb.asia-southeast1.firebasedatabase.app",
-      projectId: "ISI_PROJECT_ID",
-      storageBucket: "ISI_PROJECT_ID.appspot.com",
-      messagingSenderId: "000000000000",
-      appId: "1:000000000000:web:000000000000"
+    const AKUN = {
+      warga: { user: "warga53", pass: "123456", nama: "Warga RT 53" },
+      ketua: { user: "ketua", pass: "rt53ketua", nama: "Ketua RT 53" },
+      sekretaris: { user: "sekretaris", pass: "rt53sekre", nama: "Sekretaris RT 53" },
+      bendahara: { user: "bendahara", pass: "rt53bend", nama: "Bendahara RT 53" }
     };
 
-    let db = null;
-    try {
-      if (!firebaseConfig.apiKey.includes("ISI_API_KEY")) {
-        firebase.initializeApp(firebaseConfig);
-        db = firebase.database();
-      }
-    } catch (e) {
-      console.warn("Firebase belum dikonfigurasi, berjalan dalam mode penyimpanan lokal (localStorage).", e);
+    // 1. Navigasi Tab Bawah
+    const navItems = document.querySelectorAll(".nav-item");
+    const tabPages = document.querySelectorAll(".tab-page");
+
+    navItems.forEach(btn => {
+      btn.onclick = function () {
+        const target = this.getAttribute("data-target");
+        navItems.forEach(n => n.classList.remove("active"));
+        tabPages.forEach(p => p.classList.remove("active"));
+        this.classList.add("active");
+        document.getElementById("page-" + target).classList.add("active");
+      };
+    });
+
+    // 2. Modal Login
+    const modal = document.getElementById("modalLogin");
+    const btnLoginModal = document.getElementById("btnLoginModal");
+    const btnCloseModal = document.getElementById("btnCloseModal");
+    const btnLogout = document.getElementById("btnLogout");
+    const formLogin = document.getElementById("formLogin");
+
+    btnLoginModal.onclick = () => {
+      document.getElementById("loginMsg").textContent = "";
+      modal.classList.add("open");
+    };
+    btnCloseModal.onclick = () => modal.classList.remove("open");
+    modal.onclick = (e) => { if (e.target === modal) modal.classList.remove("open"); };
+
+    function updateAuthUI(userObj) {
+      const isPengurus = userObj && ["ketua", "sekretaris", "bendahara"].includes(userObj.role);
+      document.getElementById("subHeader").textContent = userObj
+        ? `Login sebagai: ${userObj.nama}`
+        : "Sistem Informasi Rukun Tetangga";
+      btnLoginModal.classList.toggle("hidden", !!userObj);
+      btnLogout.classList.toggle("hidden", !userObj);
+      document.getElementById("adminWargaBox").classList.toggle("hidden", !isPengurus);
+      document.getElementById("adminKasBox").classList.toggle("hidden", !isPengurus);
+      document.getElementById("cctvGuest").classList.toggle("hidden", !!userObj);
+      document.getElementById("cctvMember").classList.toggle("hidden", !userObj);
     }
 
-    // ==========================================
-    // 2. DATA AKUN DEFAULT (Ubah sesuai kebutuhan)
-    // ==========================================
-    const AKUN_VALID = {
-      warga: { user: "warga53", pass: "123456", label: "Warga RT 53" },
-      ketua: { user: "ketua", pass: "rt53ketua", label: "Ketua RT 53" },
-      sekretaris: { user: "sekretaris", pass: "rt53sekre", label: "Sekretaris RT 53" },
-      bendahara: { user: "bendahara", pass: "rt53bend", label: "Bendahara RT 53" }
+    formLogin.onsubmit = function (e) {
+      e.preventDefault();
+      const role = document.getElementById("loginRole").value;
+      const user = document.getElementById("loginUser").value.trim();
+      const pass = document.getElementById("loginPass").value.trim();
+      if (AKUN[role] && AKUN[role].user === user && AKUN[role].pass === pass) {
+        const session = { role, nama: AKUN[role].nama };
+        localStorage.setItem("rt53_user", JSON.stringify(session));
+        updateAuthUI(session);
+        modal.classList.remove("open");
+        formLogin.reset();
+      } else {
+        document.getElementById("loginMsg").textContent = "Username atau PIN salah.";
+      }
     };
 
-    // ==========================================
-    // 3. LOGIKA NAVIGASI TAB
-    // ==========================================
-    document.addEventListener("DOMContentLoaded", () => {
-      const navButtons = document.querySelectorAll(".nav-btn");
-      const tabContents = document.querySelectorAll(".tab-content");
+    btnLogout.onclick = () => {
+      localStorage.removeItem("rt53_user");
+      updateAuthUI(null);
+    };
 
-      navButtons.forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const target = btn.getAttribute("data-tab");
+    updateAuthUI(JSON.parse(localStorage.getItem("rt53_user") || "null"));
 
-          navButtons.forEach((b) => b.classList.remove("active"));
-          tabContents.forEach((c) => c.classList.remove("active"));
+    // 3. Data & Statistik Beranda
+    function muatData() {
+      const warga = JSON.parse(localStorage.getItem("rt53_warga") || "[]");
+      const surat = JSON.parse(localStorage.getItem("rt53_surat") || "[]");
+      const kas = JSON.parse(localStorage.getItem("rt53_kas") || "[]");
 
-          btn.classList.add("active");
-          const activeSection = document.getElementById("tab-" + target);
-          if (activeSection) {
-            activeSection.classList.add("active");
-          }
-        });
+      document.getElementById("statWarga").textContent = warga.length;
+      document.getElementById("statSurat").textContent = surat.length;
+
+      let saldo = 0;
+      kas.forEach(k => saldo += k.jenis === "masuk" ? Number(k.nominal) : -Number(k.nominal));
+      document.getElementById("statKas").textContent = "Rp " + saldo.toLocaleString("id-ID");
+
+      document.getElementById("listWarga").innerHTML = warga.length
+        ? warga.map(w => `<div class="list-item"><strong>${w.nama}</strong><span>${w.blok}</span></div>`).join("")
+        : "Belum ada data warga.";
+
+      document.getElementById("listSurat").innerHTML = surat.length
+        ? surat.map(s => `<div class="list-item"><div><strong>${s.nama}</strong> - ${s.jenis}<br><small>${s.ket}</small></div><span>Diajukan</span></div>`).join("")
+        : "Belum ada pengajuan surat.";
+
+      document.getElementById("listKas").innerHTML = kas.length
+        ? kas.map(k => `<div class="list-item"><span>${k.ket}</span><strong style="color:${k.jenis === 'masuk' ? '#16a34a' : '#dc2626'}">${k.jenis === 'masuk' ? '+' : '-'} Rp ${Number(k.nominal).toLocaleString("id-ID")}</strong></div>`).join("")
+        : "Belum ada catatan kas.";
+    }
+
+    document.getElementById("formWarga").onsubmit = function (e) {
+      e.preventDefault();
+      const warga = JSON.parse(localStorage.getItem("rt53_warga") || "[]");
+      warga.push({ nama: document.getElementById("wargaNama").value, blok: document.getElementById("wargaBlok").value });
+      localStorage.setItem("rt53_warga", JSON.stringify(warga));
+      this.reset();
+      muatData();
+    };
+
+    document.getElementById("formSurat").onsubmit = function (e) {
+      e.preventDefault();
+      const surat = JSON.parse(localStorage.getItem("rt53_surat") || "[]");
+      surat.push({
+        nama: document.getElementById("suratNama").value,
+        jenis: document.getElementById("suratJenis").value,
+        ket: document.getElementById("suratKet").value
       });
+      localStorage.setItem("rt53_surat", JSON.stringify(surat));
+      this.reset();
+      muatData();
+    };
 
-      // ==========================================
-      // 4. LOGIKA MODAL LOGIN & HAK AKSES
-      // ==========================================
-      const loginModal = document.getElementById("loginModal");
-      const btnOpenLogin = document.getElementById("btnOpenLogin");
-      const btnCloseLogin = document.getElementById("btnCloseLogin");
-      const btnLogout = document.getElementById("btnLogout");
-      const formLogin = document.getElementById("formLogin");
-      const loginError = document.getElementById("loginError");
-
-      function bukaModal() {
-        loginError.classList.add("hidden");
-        loginModal.classList.remove("hidden");
-        loginModal.classList.add("flex");
-      }
-
-      function tutupModal() {
-        loginModal.classList.add("hidden");
-        loginModal.classList.remove("flex");
-      }
-
-      btnOpenLogin.addEventListener("click", bukaModal);
-      btnCloseLogin.addEventListener("click", tutupModal);
-      loginModal.addEventListener("click", (e) => {
-        if (e.target === loginModal) tutupModal();
+    document.getElementById("formKas").onsubmit = function (e) {
+      e.preventDefault();
+      const kas = JSON.parse(localStorage.getItem("rt53_kas") || "[]");
+      kas.push({
+        jenis: document.getElementById("kasJenis").value,
+        ket: document.getElementById("kasKet").value,
+        nominal: document.getElementById("kasNominal").value
       });
+      localStorage.setItem("rt53_kas", JSON.stringify(kas));
+      this.reset();
+      muatData();
+    };
 
-      function terapkanStatusLogin(session) {
-        const userBadge = document.getElementById("userBadge");
-        const panelAdminWarga = document.getElementById("panelAdminWarga");
-        const panelAdminKas = document.getElementById("panelAdminKas");
-        const cctvLocked = document.getElementById("cctvLocked");
-        const cctvUnlocked = document.getElementById("cctvUnlocked");
-
-        if (session) {
-          userBadge.textContent = `${session.label} (${session.user})`;
-          userBadge.classList.remove("hidden");
-          btnOpenLogin.classList.add("hidden");
-          btnLogout.classList.remove("hidden");
-
-          // Buka akses CCTV untuk semua yang login
-          cctvLocked.classList.add("hidden");
-          cctvUnlocked.classList.remove("hidden");
-
-          // Buka panel admin jika pengurus
-          const isPengurus = ["ketua", "sekretaris", "bendahara"].includes(session.role);
-          panelAdminWarga.classList.toggle("hidden", !isPengurus);
-          panelAdminKas.classList.toggle("hidden", !isPengurus);
-        } else {
-          userBadge.classList.add("hidden");
-          btnOpenLogin.classList.remove("hidden");
-          btnLogout.classList.add("hidden");
-          panelAdminWarga.classList.add("hidden");
-          panelAdminKas.classList.add("hidden");
-          cctvLocked.classList.remove("hidden");
-          cctvUnlocked.classList.add("hidden");
-        }
-      }
-
-      formLogin.addEventListener("submit", (e) => {
-        e.preventDefault();
-        const role = document.getElementById("loginRole").value;
-        const user = document.getElementById("loginUser").value.trim();
-        const pass = document.getElementById("loginPass").value.trim();
-
-        const valid = AKUN_VALID[role];
-        if (valid && valid.user === user && valid.pass === pass) {
-          const session = { role, user, label: valid.label };
-          localStorage.setItem("ert53_session", JSON.stringify(session));
-          terapkanStatusLogin(session);
-          tutupModal();
-          formLogin.reset();
-        } else {
-          loginError.textContent = "Username atau PIN tidak sesuai untuk peran tersebut.";
-          loginError.classList.remove("hidden");
-        }
-      });
-
-      btnLogout.addEventListener("click", () => {
-        localStorage.removeItem("ert53_session");
-        terapkanStatusLogin(null);
-      });
-
-      // Cek sesi login tersimpan
-      const savedSession = JSON.parse(localStorage.getItem("ert53_session") || "null");
-      terapkanStatusLogin(savedSession);
-
-      // ==========================================
-      // 5. SIMPAN & MUAT DATA (FIREBASE / LOCALSTORAGE)
-      // ==========================================
-      function getLocalData(key) {
-        return JSON.parse(localStorage.getItem("ert53_" + key) || "[]");
-      }
-
-      function saveData(path, item, callback) {
-        if (db) {
-          db.ref(path).push(item).then(callback);
-        } else {
-          const list = getLocalData(path);
-          list.push(item);
-          localStorage.setItem("ert53_" + path, JSON.stringify(list));
-          callback();
-        }
-      }
-
-      function renderSemuaData() {
-        const updateUI = (wargaList, kasList, suratList) => {
-          // Render Warga
-          document.getElementById("statWarga").textContent = wargaList.length + " KK";
-          document.getElementById("listWarga").innerHTML = wargaList.length
-            ? wargaList.map((w) => `<div class="p-3 bg-slate-50 rounded-lg border flex justify-between"><strong>${w.nama}</strong><span>${w.alamat}</span></div>`).join("")
-            : "Belum ada data warga.";
-
-          // Render Kas
-          let saldo = 0;
-          kasList.forEach((k) => {
-            saldo += k.tipe === "masuk" ? Number(k.nominal) : -Number(k.nominal);
-          });
-          document.getElementById("statKas").textContent = "Rp " + saldo.toLocaleString("id-ID");
-          document.getElementById("listKas").innerHTML = kasList.length
-            ? kasList.map((k) => `<div class="p-3 bg-slate-50 rounded-lg border flex justify-between"><span>${k.ket}</span><strong class="${k.tipe === 'masuk' ? 'text-emerald-600' : 'text-red-600'}">${k.tipe === 'masuk' ? '+' : '-'} Rp ${Number(k.nominal).toLocaleString("id-ID")}</strong></div>`).join("")
-            : "Belum ada transaksi kas.";
-
-          // Render Surat
-          document.getElementById("statSurat").textContent = suratList.length + " Surat";
-          document.getElementById("listSurat").innerHTML = suratList.length
-            ? suratList.map((s) => `<div class="p-3 bg-slate-50 rounded-lg border"><strong>${s.nama}</strong> (${s.jenis}) - <span class="text-slate-500">${s.keperluan}</span></div>`).join("")
-            : "Belum ada pengajuan surat.";
-        };
-
-        if (db) {
-          db.ref("/").on("value", (snap) => {
-            const val = snap.val() || {};
-            updateUI(
-              Object.values(val.warga || {}),
-              Object.values(val.kas || {}),
-              Object.values(val.surat || {})
-            );
-          });
-        } else {
-          updateUI(getLocalData("warga"), getLocalData("kas"), getLocalData("surat"));
-        }
-      }
-
-      document.getElementById("formWarga").addEventListener("submit", (e) => {
-        e.preventDefault();
-        saveData("warga", {
-          nama: document.getElementById("wargaNama").value.trim(),
-          alamat: document.getElementById("wargaAlamat").value.trim()
-        }, () => {
-          e.target.reset();
-          if (!db) renderSemuaData();
-        });
-      });
-
-      document.getElementById("formKas").addEventListener("submit", (e) => {
-        e.preventDefault();
-        saveData("kas", {
-          tipe: document.getElementById("kasTipe").value,
-          ket: document.getElementById("kasKet").value.trim(),
-          nominal: document.getElementById("kasNominal").value
-        }, () => {
-          e.target.reset();
-          if (!db) renderSemuaData();
-        });
-      });
-
-      document.getElementById("formSurat").addEventListener("submit", (e) => {
-        e.preventDefault();
-        saveData("surat", {
-          nama: document.getElementById("suratNama").value.trim(),
-          nik: document.getElementById("suratNik").value.trim(),
-          jenis: document.getElementById("suratJenis").value,
-          keperluan: document.getElementById("suratKeperluan").value.trim()
-        }, () => {
-          e.target.reset();
-          if (!db) renderSemuaData();
-        });
-      });
-
-      renderSemuaData();
-    });
+    muatData();
   </script>
 </body>
 </html>
