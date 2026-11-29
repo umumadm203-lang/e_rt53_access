@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>e_RT53 Access - Sistem Informasi Rukun Tetangga</title>
+  <!-- Library Resmi Supabase JS v2 -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
     body { background-color: #f3f4f6; color: #1f2937; padding-bottom: 85px; }
@@ -20,6 +22,14 @@
     }
     header h1 { font-size: 1.35rem; font-weight: 700; }
     header p { font-size: 0.8rem; color: #fecaca; margin-top: 2px; }
+    .status-pill {
+      display: inline-block;
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(0,0,0,0.25);
+      margin-top: 4px;
+    }
     .btn-login {
       background: rgba(255,255,255,0.12);
       border: 1px solid rgba(255,255,255,0.45);
@@ -90,6 +100,7 @@
       cursor: pointer;
     }
     .btn-primary:hover { background: #70102d; }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
     .list-item {
       padding: 12px;
       border: 1px solid #e5e7eb;
@@ -165,9 +176,10 @@
     <div>
       <h1>e_RT53 Access</h1>
       <p id="subHeader">Sistem Informasi Rukun Tetangga</p>
+      <span id="dbStatus" class="status-pill">Menghubungkan ke server...</span>
     </div>
     <div>
-      <button type="button" id="btnLoginModal" class="btn-login">Login</button>
+      <button type="button" id="btnLoginModal" class="btn-login">Login Warga / Pengurus</button>
       <button type="button" id="btnLogout" class="btn-login hidden">Keluar</button>
     </div>
   </header>
@@ -184,7 +196,7 @@
       <div class="box">
         <h3>📢 Pengumuman Wilayah RT</h3>
         <div class="banner-info">
-          Selamat datang di Portal Resmi e_RT53 Access. Silakan login menggunakan akun Warga atau Pengurus untuk mengakses layanan administrasi RT.<"run looping">
+          Selamat datang di Portal Resmi e_RT53 Access. Data warga, pengajuan surat, dan kas RT tersinkronisasi secara real-time di seluruh perangkat.
         </div>
       </div>
     </section>
@@ -200,21 +212,15 @@
               <option value="Surat Pengantar KTP / KK">Surat Pengantar KTP / KK</option>
               <option value="Surat Keterangan Domisili">Surat Keterangan Domisili</option>
               <option value="Surat Keterangan Usaha">Surat Keterangan Usaha</option>
-              <option value="Surat Keterangan Tidak Mampu (SKTM)">Surat Keterangan Tidak Mampu (SKTM)</option>
             </select>
             <input type="text" id="suratKet" placeholder="Keperluan Surat" required />
           </div>
-          <button type="submit" class="btn-primary">Ajukan Surat</button>
+          <button type="submit" id="btnSubmitSurat" class="btn-primary">Ajukan Surat</button>
         </form>
-        <div class="table-responsive">
-          <form>
-            <thead><tr><th>Pemohon</th><th>Jenis Surat</th><th>Keperluan</th><th>Status</th><th>Aksi</th></tr></thead>
-            <tbody id="tabelSurat"></tbody>
-          </form>
       </div>
-      <div class="box"> 
+      <div class="box">
         <h3>Daftar Pengajuan Surat</h3>
-        <div id="listSurat">Belum ada pengajuan surat.</div>
+        <div id="listSurat">Memuat data surat...</div>
       </div>
     </section>
 
@@ -227,12 +233,12 @@
             <input type="text" id="wargaNama" placeholder="Nama Kepala Keluarga" required />
             <input type="text" id="wargaBlok" placeholder="Blok / Nomor Rumah" required />
           </div>
-          <button type="submit" class="btn-primary">Simpan Data Warga</button>
+          <button type="submit" id="btnSubmitWarga" class="btn-primary">Simpan Data Warga</button>
         </form>
       </div>
       <div class="box">
         <h3>Data Warga RT 53</h3>
-        <div id="listWarga">Belum ada data warga.</div>
+        <div id="listWarga">Memuat data warga...</div>
       </div>
     </section>
 
@@ -249,12 +255,12 @@
             <input type="text" id="kasKet" placeholder="Keterangan Transaksi" required />
             <input type="number" id="kasNominal" placeholder="Nominal (Rp)" required />
           </div>
-          <button type="submit" class="btn-primary">Simpan Transaksi</button>
+          <button type="submit" id="btnSubmitKas" class="btn-primary">Simpan Transaksi</button>
         </form>
       </div>
       <div class="box">
         <h3>Laporan Kas RT</h3>
-        <div id="listKas">Belum ada catatan kas.</div>
+        <div id="listKas">Memuat data kas...</div>
       </div>
     </section>
 
@@ -291,6 +297,7 @@
       </div>
       <form id="formLogin">
         <div class="field">
+          <label>Peran</label>
           <select id="loginRole">
             <option value="warga">Warga (user: warga53 | pin: 123456)</option>
             <option value="ketua">Ketua RT (user: ketua | pin: rt53ketua)</option>
@@ -313,6 +320,22 @@
   </div>
 
   <script>
+    // =========================================================================
+    // WAJIB ISI: Ganti dengan Project URL & Anon Public Key dari Supabase Anda
+    // =========================================================================
+    const SUPABASE_URL = "https://ISI_PROJECT_ID_ANDA.supabase.co";
+    const SUPABASE_ANON_KEY = "ISI_ANON_PUBLIC_KEY_ANDA";
+
+    const dbStatus = document.getElementById("dbStatus");
+    let supabaseClient = null;
+
+    if (!SUPABASE_URL.includes("ISI_PROJECT_ID")) {
+      supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      dbStatus.textContent = "🟢 Terhubung Realtime (Supabase)";
+    } else {
+      dbStatus.textContent = "⚠️ SUPABASE_URL & KEY belum diisi di index.html";
+    }
+
     const AKUN = {
       warga: { user: "warga53", pass: "123456", nama: "Warga RT 53" },
       ketua: { user: "ketua", pass: "rt53ketua", nama: "Ketua RT 53" },
@@ -334,7 +357,7 @@
       };
     });
 
-    // 2. Modal Login
+    // 2. Modal Login & Hak Akses
     const modal = document.getElementById("modalLogin");
     const btnLoginModal = document.getElementById("btnLoginModal");
     const btnCloseModal = document.getElementById("btnCloseModal");
@@ -384,11 +407,25 @@
 
     updateAuthUI(JSON.parse(localStorage.getItem("rt53_user") || "null"));
 
-    // 3. Data & Statistik Beranda
-    function muatData() {
-      const warga = JSON.parse(localStorage.getItem("rt53_warga") || "[]");
-      const surat = JSON.parse(localStorage.getItem("rt53_surat") || "[]");
-      const kas = JSON.parse(localStorage.getItem("rt53_kas") || "[]");
+    // 3. Muat Data dari Supabase
+    async function muatSemuaData() {
+      if (!supabaseClient) return;
+
+      const [resWarga, resSurat, resKas] = await Promise.all([
+        supabaseClient.from("warga").select("*").order("id", { ascending: false }),
+        supabaseClient.from("surat").select("*").order("id", { ascending: false }),
+        supabaseClient.from("kas").select("*").order("id", { ascending: false })
+      ]);
+
+      if (resWarga.error || resSurat.error || resKas.error) {
+        console.error("Error memuat Supabase:", resWarga.error || resSurat.error || resKas.error);
+        dbStatus.textContent = "❌ Gagal memuat tabel (cek SQL & RLS)";
+        return;
+      }
+
+      const warga = resWarga.data || [];
+      const surat = resSurat.data || [];
+      const kas = resKas.data || [];
 
       document.getElementById("statWarga").textContent = warga.length;
       document.getElementById("statSurat").textContent = surat.length;
@@ -410,42 +447,64 @@
         : "Belum ada catatan kas.";
     }
 
-    document.getElementById("formWarga").onsubmit = function (e) {
+    // 4. Simpan Data ke Supabase
+    document.getElementById("formWarga").onsubmit = async function (e) {
       e.preventDefault();
-      const warga = JSON.parse(localStorage.getItem("rt53_warga") || "[]");
-      warga.push({ nama: document.getElementById("wargaNama").value, blok: document.getElementById("wargaBlok").value });
-      localStorage.setItem("rt53_warga", JSON.stringify(warga));
+      if (!supabaseClient) return alert("Isi SUPABASE_URL dan SUPABASE_ANON_KEY terlebih dahulu.");
+      const btn = document.getElementById("btnSubmitWarga");
+      btn.disabled = true;
+      const { error } = await supabaseClient.from("warga").insert([{
+        nama: document.getElementById("wargaNama").value.trim(),
+        blok: document.getElementById("wargaBlok").value.trim()
+      }]);
+      btn.disabled = false;
+      if (error) return alert("Gagal menyimpan data warga: " + error.message);
       this.reset();
-      muatData();
+      muatSemuaData();
     };
 
-    document.getElementById("formSurat").onsubmit = function (e) {
+    document.getElementById("formSurat").onsubmit = async function (e) {
       e.preventDefault();
-      const surat = JSON.parse(localStorage.getItem("rt53_surat") || "[]");
-      surat.push({
-        nama: document.getElementById("suratNama").value,
+      if (!supabaseClient) return alert("Isi SUPABASE_URL dan SUPABASE_ANON_KEY terlebih dahulu.");
+      const btn = document.getElementById("btnSubmitSurat");
+      btn.disabled = true;
+      const { error } = await supabaseClient.from("surat").insert([{
+        nama: document.getElementById("suratNama").value.trim(),
         jenis: document.getElementById("suratJenis").value,
-        ket: document.getElementById("suratKet").value
-      });
-      localStorage.setItem("rt53_surat", JSON.stringify(surat));
+        ket: document.getElementById("suratKet").value.trim()
+      }]);
+      btn.disabled = false;
+      if (error) return alert("Gagal mengajukan surat: " + error.message);
       this.reset();
-      muatData();
+      muatSemuaData();
     };
 
-    document.getElementById("formKas").onsubmit = function (e) {
+    document.getElementById("formKas").onsubmit = async function (e) {
       e.preventDefault();
-      const kas = JSON.parse(localStorage.getItem("rt53_kas") || "[]");
-      kas.push({
+      if (!supabaseClient) return alert("Isi SUPABASE_URL dan SUPABASE_ANON_KEY terlebih dahulu.");
+      const btn = document.getElementById("btnSubmitKas");
+      btn.disabled = true;
+      const { error } = await supabaseClient.from("kas").insert([{
         jenis: document.getElementById("kasJenis").value,
-        ket: document.getElementById("kasKet").value,
-        nominal: document.getElementById("kasNominal").value
-      });
-      localStorage.setItem("rt53_kas", JSON.stringify(kas));
+        ket: document.getElementById("kasKet").value.trim(),
+        nominal: Number(document.getElementById("kasNominal").value)
+      }]);
+      btn.disabled = false;
+      if (error) return alert("Gagal mencatat kas: " + error.message);
       this.reset();
-      muatData();
+      muatSemuaData();
     };
 
-    muatData();
+    // 5. Dengarkan Perubahan Realtime Antar HP
+    if (supabaseClient) {
+      muatSemuaData();
+      supabaseClient
+        .channel("rt53-realtime")
+        .on("postgres_changes", { event: "*", schema: "public", table: "warga" }, muatSemuaData)
+        .on("postgres_changes", { event: "*", schema: "public", table: "surat" }, muatSemuaData)
+        .on("postgres_changes", { event: "*", schema: "public", table: "kas" }, muatSemuaData)
+        .subscribe();
+    }
   </script>
 </body>
 </html>
