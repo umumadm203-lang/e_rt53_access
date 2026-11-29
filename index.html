@@ -167,7 +167,7 @@
       <p id="subHeader">Sistem Informasi Rukun Tetangga</p>
     </div>
     <div>
-      <button type="button" id="btnLoginModal" class="btn-login">Login Warga / Pengurus</button>
+      <button type="button" id="btnLoginModal" class="btn-login">Login</button>
       <button type="button" id="btnLogout" class="btn-login hidden">Keluar</button>
     </div>
   </header>
@@ -184,7 +184,7 @@
       <div class="box">
         <h3>📢 Pengumuman Wilayah RT</h3>
         <div class="banner-info">
-          Selamat datang di Portal Resmi e_RT53 Access. Silakan login menggunakan akun Warga atau Pengurus untuk mengakses layanan administrasi RT.
+          Selamat datang di Portal Resmi e_RT53 Access. Silakan login menggunakan akun Warga atau Pengurus untuk mengakses layanan administrasi RT.<"run looping">
         </div>
       </div>
     </section>
@@ -200,13 +200,19 @@
               <option value="Surat Pengantar KTP / KK">Surat Pengantar KTP / KK</option>
               <option value="Surat Keterangan Domisili">Surat Keterangan Domisili</option>
               <option value="Surat Keterangan Usaha">Surat Keterangan Usaha</option>
+              <option value="Surat Keterangan Tidak Mampu (SKTM)">Surat Keterangan Tidak Mampu (SKTM)</option>
             </select>
             <input type="text" id="suratKet" placeholder="Keperluan Surat" required />
           </div>
           <button type="submit" class="btn-primary">Ajukan Surat</button>
         </form>
+        <div class="table-responsive">
+          <form>
+            <thead><tr><th>Pemohon</th><th>Jenis Surat</th><th>Keperluan</th><th>Status</th><th>Aksi</th></tr></thead>
+            <tbody id="tabelSurat"></tbody>
+          </form>
       </div>
-      <div class="box">
+      <div class="box"> 
         <h3>Daftar Pengajuan Surat</h3>
         <div id="listSurat">Belum ada pengajuan surat.</div>
       </div>
@@ -285,7 +291,6 @@
       </div>
       <form id="formLogin">
         <div class="field">
-          <label>Peran</label>
           <select id="loginRole">
             <option value="warga">Warga (user: warga53 | pin: 123456)</option>
             <option value="ketua">Ketua RT (user: ketua | pin: rt53ketua)</option>
