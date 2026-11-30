@@ -3,7 +3,22 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>e_RT53 Access - Sistem Informasi Rukun Tetangga</title>
+  <title>e_RT53 Access - Sistem Informasi Rukun Tetangga </title>
+  <script>
+  // Tambahkan spasi di akhir teks agar ada jeda sebelum teks berulang
+  let teksJudul = "e_RT53 Access - Sistem Informasi Rukun Tetangga   ";
+  const kecepatan = 200; // Kecepatan dalam milidetik (semakin kecil semakin cepat)
+
+  function jalankanJudul() {
+    document.title = teksJudul;
+    // Memindahkan karakter pertama ke bagian paling belakang
+    teksJudul = teksJudul.substring(1) + teksJudul.charAt(0);
+    setTimeout(jalankanJudul, kecepatan);
+  }
+
+  // Mulai animasi saat halaman dimuat
+  jalankanJudul();
+</script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
