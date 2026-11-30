@@ -339,7 +339,7 @@
     <button type="button" class="nav-item" data-target="cctv"><span class="icon">📹</span><span>CCTV</span></button>
   </nav>
 
-  <!-- Modal Login -->
+ <!-- Modal Login -->
   <div id="modalLogin" class="modal-backdrop">
     <div class="modal-card">
       <div class="modal-header">
@@ -348,17 +348,16 @@
       </div>
       <form id="formLogin">
         <div class="field">
-          <label>Username</label>
+          <label for="loginRole">Username / Peran</label>
           <select id="loginRole">
-            <option value="warga"></option>
-            <option value="ketua"></option>
-            <option value="sekretaris"></option>
-            <option value="bendahara"></option>
-
+            <option value="warga">Warga RT 53 (warga53)</option>
+            <option value="ketua">Ketua RT 53 (ketua)</option>
+            <option value="sekretaris">Sekretaris RT 53 (sekretaris)</option>
+            <option value="bendahara">Bendahara RT 53 (bendahara)</option>
           </select>
         </div>
         <div class="field">
-          <label>PIN / Password</label>
+          <label for="loginPass">PIN / Password</label>
           <input type="password" id="loginPass" placeholder="Masukkan PIN" required />
         </div>
         <p id="loginMsg" style="color:#dc2626;font-size:0.8rem;margin-bottom:10px;"></p>
