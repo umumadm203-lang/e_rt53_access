@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>e_RT53 Access - Sistem Informasi Rukun Tetangga</title>
   <!-- Library Resmi Supabase JS v2 -->
-  <script src="https://tqmifufjhkehbgccajww.supabase.co/rest/v1/"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
     body { background-color: #f3f4f6; color: #1f2937; padding-bottom: 85px; }
@@ -115,9 +115,7 @@
     /* Bottom Navigation */
     .bottom-nav {
       position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
+      bottom: 0; left: 0; right: 0;
       background: #ffffff;
       border-top: 1px solid #e5e7eb;
       display: flex;
@@ -320,20 +318,17 @@
   </div>
 
   <script>
-    // =========================================================================
-    // WAJIB ISI: Ganti dengan Project URL & Anon Public Key dari Supabase Anda
-    // =========================================================================
-    const SUPABASE_URL = "https://tqmifufjhkehbgccajww.supabase.co/rest/v1/";
+    const SUPABASE_URL = "https://tqmifufjhkehbgccajww.supabase.co";
     const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRxbWlmdWZqaGtlaGJnY2Nhand3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3MDIwOTIsImV4cCI6MjExMTI3ODA5Mn0.0GmiI_6QbTMwZegUl9V0Evpj6vuzTDIp-kGiG4JGgKk";
 
     const dbStatus = document.getElementById("dbStatus");
     let supabaseClient = null;
 
-    if (!SUPABASE_URL.includes("https://tqmifufjhkehbgccajww.supabase.co/rest/v1/")) {
+    if (SUPABASE_URL.startsWith("https://") && SUPABASE_ANON_KEY.length > 20) {
       supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
       dbStatus.textContent = "🟢 Terhubung Realtime (Supabase)";
     } else {
-      dbStatus.textContent = "⚠️ SUPABASE_URL & KEY belum diisi di index.html";
+      dbStatus.textContent = "⚠️ SUPABASE_URL & KEY belum diisi dengan benar";
     }
 
     const AKUN = {
@@ -346,7 +341,6 @@
     // 1. Navigasi Tab Bawah
     const navItems = document.querySelectorAll(".nav-item");
     const tabPages = document.querySelectorAll(".tab-page");
-
     navItems.forEach(btn => {
       btn.onclick = function () {
         const target = this.getAttribute("data-target");
@@ -373,9 +367,7 @@
 
     function updateAuthUI(userObj) {
       const isPengurus = userObj && ["ketua", "sekretaris", "bendahara"].includes(userObj.role);
-      document.getElementById("subHeader").textContent = userObj
-        ? `Login sebagai: ${userObj.nama}`
-        : "Sistem Informasi Rukun Tetangga";
+      document.getElementById("subHeader").textContent = userObj ? `Login sebagai: ${userObj.nama}` : "Sistem Informasi Rukun Tetangga";
       btnLoginModal.classList.toggle("hidden", !!userObj);
       btnLogout.classList.toggle("hidden", !userObj);
       document.getElementById("adminWargaBox").classList.toggle("hidden", !isPengurus);
@@ -389,6 +381,7 @@
       const role = document.getElementById("loginRole").value;
       const user = document.getElementById("loginUser").value.trim();
       const pass = document.getElementById("loginPass").value.trim();
+
       if (AKUN[role] && AKUN[role].user === user && AKUN[role].pass === pass) {
         const session = { role, nama: AKUN[role].nama };
         localStorage.setItem("rt53_user", JSON.stringify(session));
@@ -410,7 +403,6 @@
     // 3. Muat Data dari Supabase
     async function muatSemuaData() {
       if (!supabaseClient) return;
-
       const [resWarga, resSurat, resKas] = await Promise.all([
         supabaseClient.from("warga").select("*").order("id", { ascending: false }),
         supabaseClient.from("surat").select("*").order("id", { ascending: false }),
@@ -450,7 +442,7 @@
     // 4. Simpan Data ke Supabase
     document.getElementById("formWarga").onsubmit = async function (e) {
       e.preventDefault();
-      if (!supabaseClient) return alert("Isi SUPABASE_URL dan SUPABASE_ANON_KEY terlebih dahulu.");
+      if (!supabaseClient) return alert("Koneksi Supabase belum siap.");
       const btn = document.getElementById("btnSubmitWarga");
       btn.disabled = true;
       const { error } = await supabaseClient.from("warga").insert([{
@@ -465,7 +457,7 @@
 
     document.getElementById("formSurat").onsubmit = async function (e) {
       e.preventDefault();
-      if (!supabaseClient) return alert("Isi SUPABASE_URL dan SUPABASE_ANON_KEY terlebih dahulu.");
+      if (!supabaseClient) return alert("Koneksi Supabase belum siap.");
       const btn = document.getElementById("btnSubmitSurat");
       btn.disabled = true;
       const { error } = await supabaseClient.from("surat").insert([{
@@ -481,7 +473,7 @@
 
     document.getElementById("formKas").onsubmit = async function (e) {
       e.preventDefault();
-      if (!supabaseClient) return alert("Isi SUPABASE_URL dan SUPABASE_ANON_KEY terlebih dahulu.");
+      if (!supabaseClient) return alert("Koneksi Supabase belum siap.");
       const btn = document.getElementById("btnSubmitKas");
       btn.disabled = true;
       const { error } = await supabaseClient.from("kas").insert([{
