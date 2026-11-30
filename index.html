@@ -339,7 +339,7 @@
     <button type="button" class="nav-item" data-target="cctv"><span class="icon">📹</span><span>CCTV</span></button>
   </nav>
 
- <!-- Modal Login -->
+<!-- Modal Login -->
   <div id="modalLogin" class="modal-backdrop">
     <div class="modal-card">
       <div class="modal-header">
@@ -448,22 +448,22 @@
       document.getElementById("cctvMember").classList.toggle("hidden", !userObj);
     }
 
-    formLogin.onsubmit = function (e) {
-      e.preventDefault();
-      const role = document.getElementById("loginRole").value;
-      const user = document.getElementById("loginUser").value.trim();
-      const pass = document.getElementById("loginPass").value.trim();
+formLogin.onsubmit = function (e) {
+  e.preventDefault();
+  const role = document.getElementById("loginRole").value;
+  const pass = document.getElementById("loginPass").value.trim();
 
-      if (AKUN[role] && AKUN[role].user === user && AKUN[role].pass === pass) {
-        const session = { role, nama: AKUN[role].nama };
-        localStorage.setItem("rt53_user", JSON.stringify(session));
-        updateAuthUI(session);
-        modal.classList.remove("open");
-        formLogin.reset();
-      } else {
-        document.getElementById("loginMsg").textContent = "Username atau PIN salah.";
-      }
-    };
+  if (AKUN[role] && AKUN[role].pass === pass) {
+    const session = { role, nama: AKUN[role].nama };
+    localStorage.setItem("rt53_user", JSON.stringify(session));
+    updateAuthUI(session);
+    modal.classList.remove("open");
+    formLogin.reset();
+    document.getElementById("loginMsg").textContent = "";
+  } else {
+    document.getElementById("loginMsg").textContent = "PIN / Password salah.";
+  }
+};
 
     btnLogout.onclick = () => {
       localStorage.removeItem("rt53_user");
