@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>e_RT53 Access - Sistem Informasi Rukun Tetangga</title>
-  <!-- Library Resmi Supabase JS v2 -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
@@ -109,7 +108,19 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 12px;
       font-size: 0.9rem;
+    }
+    .list-meta { font-size: 0.78rem; color: #6b7280; margin-top: 2px; }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #fef2f2;
+      color: #881337;
+      font-size: 0.75rem;
+      font-weight: 600;
+      white-space: nowrap;
     }
 
     /* Bottom Navigation */
@@ -251,7 +262,7 @@
               <option value="keluar">Pengeluaran (-)</option>
             </select>
             <input type="text" id="kasKet" placeholder="Keterangan Transaksi" required />
-            <input type="number" id="kasNominal" placeholder="Nominal (Rp)" required />
+            <input type="number" id="kasNominal" min="1" placeholder="Nominal (Rp)" required />
           </div>
           <button type="submit" id="btnSubmitKas" class="btn-primary">Simpan Transaksi</button>
         </form>
@@ -324,11 +335,11 @@
     const dbStatus = document.getElementById("dbStatus");
     let supabaseClient = null;
 
-    if (SUPABASE_URL.startsWith("https://") && SUPABASE_ANON_KEY.length > 20) {
+    if (SUPABASE_URL.startsWith("https://") && SUPABASE_ANON_KEY.length > 20 && window.supabase) {
       supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
       dbStatus.textContent = "🟢 Terhubung Realtime (Supabase)";
     } else {
-      dbStatus.textContent = "⚠️ SUPABASE_URL & KEY belum diisi dengan benar";
+      dbStatus.textContent = "⚠️ Konfigurasi Supabase belum siap";
     }
 
     const AKUN = {
@@ -337,6 +348,23 @@
       sekretaris: { user: "sekretaris", pass: "rt53sekre", nama: "Sekretaris RT 53" },
       bendahara: { user: "bendahara", pass: "rt53bend", nama: "Bendahara RT 53" }
     };
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function getTanggalHariIni() {
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, "0");
+      const dd = String(now.getDate()).padStart(2, "0");
+      return `${yyyy}-${mm}-${dd}`;
+    }
 
     // 1. Navigasi Tab Bawah
     const navItems = document.querySelectorAll(".nav-item");
@@ -400,9 +428,10 @@
 
     updateAuthUI(JSON.parse(localStorage.getItem("rt53_user") || "null"));
 
-    // 3. Muat Data dari Supabase
+    // 3. Muat Semua Data (Warga, Surat, Kas) dari Supabase
     async function muatSemuaData() {
       if (!supabaseClient) return;
+
       const [resWarga, resSurat, resKas] = await Promise.all([
         supabaseClient.from("warga").select("*").order("id", { ascending: false }),
         supabaseClient.from("surat").select("*").order("id", { ascending: false }),
@@ -415,79 +444,132 @@
         return;
       }
 
+      dbStatus.textContent = "🟢 Terhubung Realtime (Supabase)";
+
       const warga = resWarga.data || [];
       const surat = resSurat.data || [];
       const kas = resKas.data || [];
 
+      // Ringkasan Beranda
       document.getElementById("statWarga").textContent = warga.length;
       document.getElementById("statSurat").textContent = surat.length;
 
       let saldo = 0;
-      kas.forEach(k => saldo += k.jenis === "masuk" ? Number(k.nominal) : -Number(k.nominal));
+      kas.forEach(k => {
+        const nilai = Number(k.nominal) || 0;
+        saldo += k.jenis === "masuk" ? nilai : -nilai;
+      });
       document.getElementById("statKas").textContent = "Rp " + saldo.toLocaleString("id-ID");
 
+      // Render Daftar Warga
       document.getElementById("listWarga").innerHTML = warga.length
-        ? warga.map(w => `<div class="list-item"><strong>${w.nama}</strong><span>${w.blok}</span></div>`).join("")
+        ? warga.map(w => `
+            <div class="list-item">
+              <div>
+                <strong>${escapeHtml(w.nama)}</strong>
+                <div class="list-meta">Blok / No. Rumah: ${escapeHtml(w.blok)}</div>
+              </div>
+              <span class="badge">Terdaftar</span>
+            </div>
+          `).join("")
         : "Belum ada data warga.";
 
+      // Render Daftar Surat
       document.getElementById("listSurat").innerHTML = surat.length
-        ? surat.map(s => `<div class="list-item"><div><strong>${s.nama}</strong> - ${s.jenis}<br><small>${s.ket}</small></div><span>Diajukan</span></div>`).join("")
+        ? surat.map(s => `
+            <div class="list-item">
+              <div>
+                <strong>${escapeHtml(s.nama)}</strong> — ${escapeHtml(s.jenis)}
+                <div class="list-meta">${escapeHtml(s.ket)}</div>
+              </div>
+              <span class="badge">${escapeHtml(s.status || "Diajukan")}</span>
+            </div>
+          `).join("")
         : "Belum ada pengajuan surat.";
 
+      // Render Laporan Kas RT
       document.getElementById("listKas").innerHTML = kas.length
-        ? kas.map(k => `<div class="list-item"><span>${k.ket}</span><strong style="color:${k.jenis === 'masuk' ? '#16a34a' : '#dc2626'}">${k.jenis === 'masuk' ? '+' : '-'} Rp ${Number(k.nominal).toLocaleString("id-ID")}</strong></div>`).join("")
+        ? kas.map(k => {
+            const isMasuk = k.jenis === "masuk";
+            const nilai = Number(k.nominal) || 0;
+            const infoTanggal = k.tanggal ? ` • ${escapeHtml(k.tanggal)}` : "";
+            return `
+              <div class="list-item">
+                <div>
+                  <span>${escapeHtml(k.ket)}</span>
+                  <div class="list-meta">${isMasuk ? "Pemasukan" : "Pengeluaran"}${infoTanggal}</div>
+                </div>
+                <strong style="color:${isMasuk ? "#16a34a" : "#dc2626"};white-space:nowrap;">
+                  ${isMasuk ? "+" : "-"} Rp ${nilai.toLocaleString("id-ID")}
+                </strong>
+              </div>
+            `;
+          }).join("")
         : "Belum ada catatan kas.";
     }
 
-    // 4. Simpan Data ke Supabase
+    // 4. Simpan Data Warga
     document.getElementById("formWarga").onsubmit = async function (e) {
       e.preventDefault();
       if (!supabaseClient) return alert("Koneksi Supabase belum siap.");
       const btn = document.getElementById("btnSubmitWarga");
       btn.disabled = true;
+
       const { error } = await supabaseClient.from("warga").insert([{
         nama: document.getElementById("wargaNama").value.trim(),
         blok: document.getElementById("wargaBlok").value.trim()
       }]);
+
       btn.disabled = false;
       if (error) return alert("Gagal menyimpan data warga: " + error.message);
       this.reset();
       muatSemuaData();
     };
 
+    // 5. Simpan Data Surat
     document.getElementById("formSurat").onsubmit = async function (e) {
       e.preventDefault();
       if (!supabaseClient) return alert("Koneksi Supabase belum siap.");
       const btn = document.getElementById("btnSubmitSurat");
       btn.disabled = true;
+
       const { error } = await supabaseClient.from("surat").insert([{
         nama: document.getElementById("suratNama").value.trim(),
         jenis: document.getElementById("suratJenis").value,
-        ket: document.getElementById("suratKet").value.trim()
+        ket: document.getElementById("suratKet").value.trim(),
+        status: "Diajukan"
       }]);
+
       btn.disabled = false;
       if (error) return alert("Gagal mengajukan surat: " + error.message);
       this.reset();
       muatSemuaData();
     };
 
+    // 6. Simpan Data Kas RT (menyertakan tanggal otomatis)
     document.getElementById("formKas").onsubmit = async function (e) {
       e.preventDefault();
       if (!supabaseClient) return alert("Koneksi Supabase belum siap.");
+      const nominal = Number(document.getElementById("kasNominal").value);
+      if (!nominal || nominal <= 0) return alert("Nominal harus lebih dari 0.");
+
       const btn = document.getElementById("btnSubmitKas");
       btn.disabled = true;
+
       const { error } = await supabaseClient.from("kas").insert([{
+        tanggal: getTanggalHariIni(),
         jenis: document.getElementById("kasJenis").value,
         ket: document.getElementById("kasKet").value.trim(),
-        nominal: Number(document.getElementById("kasNominal").value)
+        nominal: nominal
       }]);
+
       btn.disabled = false;
       if (error) return alert("Gagal mencatat kas: " + error.message);
       this.reset();
       muatSemuaData();
     };
 
-    // 5. Dengarkan Perubahan Realtime Antar HP
+    // 7. Sinkronisasi Realtime untuk Warga, Surat, dan Kas
     if (supabaseClient) {
       muatSemuaData();
       supabaseClient
