@@ -382,8 +382,7 @@
       ? `Login sebagai: ${userObj.nama}`
       : "Sistem Informasi Rukun Tetangga";
   }
-
-  if (btnLoginModal) btnLoginModal.classList.toggle("hidden", !!userObj);
+if (btnLoginModal) btnLoginModal.classList.toggle("hidden", !!userObj);
   if (btnLogout) btnLogout.classList.toggle("hidden", !userObj);
   if (adminWargaBox) adminWargaBox.classList.toggle("hidden", !isPengurus);
   if (adminKasBox) adminKasBox.classList.toggle("hidden", !isPengurus);
@@ -391,8 +390,8 @@
   if (cctvMember) cctvMember.classList.toggle("hidden", !userObj);
 
   sinkronkanPanelBannerKetua(userObj);
-} 
-<script>
+}
+
   const SUPABASE_URL = "https://tqmifufjhkehbgccajww.supabase.co";
   const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRxbWlmdWZqaGtlaGJnY2Nhand3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3MDIwOTIsImV4cCI6MjExMTI3ODA5Mn0.0GmiI_6QbTMwZegUl9V0Evpj6vuzTDIp-kGiG4JGgKk";
 
@@ -406,7 +405,6 @@
   } else {
     dbStatus.textContent = "⚠️ Koneksi Supabase belum siap";
   }
-
   const AKUN = {
     warga: { user: "warga53", pass: "123456", nama: "Warga RT 53" },
     ketua: { user: "ketua", pass: "rt53ketua", nama: "Ketua RT 53" },
