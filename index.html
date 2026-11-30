@@ -214,7 +214,7 @@
       <span id="dbStatus" class="status-pill">Menghubungkan ke server...</span>
     </div>
     <div>
-      <button type="button" id="btnLoginModal" class="btn-login">Login Warga / Pengurus</button>
+      <button type="button" id="btnLoginModal" class="btn-login">Login</button>
       <button type="button" id="btnLogout" class="btn-login hidden">Keluar</button>
     </div>
   </header>
@@ -348,17 +348,13 @@
       </div>
       <form id="formLogin">
         <div class="field">
-          <label>Peran</label>
-          <select id="loginRole">
-            <option value="warga">Warga (user: warga53 | pin: 123456)</option>
-            <option value="ketua">Ketua RT (user: ketua | pin: rt53ketua)</option>
-            <option value="sekretaris">Sekretaris (user: sekretaris | pin: rt53sekre)</option>
-            <option value="bendahara">Bendahara (user: bendahara | pin: rt53bend)</option>
-          </select>
-        </div>
-        <div class="field">
           <label>Username</label>
-          <input type="text" id="loginUser" placeholder="Masukkan username" required />
+          <select id="loginRole">
+            <option value="warga"></option>
+            <option value="ketua"></option>
+            <option value="sekretaris"></option>
+            <option value="bendahara"></option>
+          </select>
         </div>
         <div class="field">
           <label>PIN / Password</label>
