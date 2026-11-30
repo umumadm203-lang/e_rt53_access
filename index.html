@@ -228,24 +228,26 @@
         <div class="card"><div class="card-title">CCTV Aktif</div><div class="card-value">2</div></div>
         <div class="card"><div class="card-title">Saldo Kas RT</div><div class="card-value" id="statKas">Rp 0</div></div>
       </div>
-      <div class="box">
+      <div class="card">
   <h3>📢 Pengumuman Wilayah RT</h3>
   <div class="banner-info">
     <span id="teksBannerInfo" class="banner-text">
       Selamat datang di Portal Resmi e_RT53 Access. Data warga, pengajuan surat, dan kas RT tersinkronisasi secara real-time di seluruh perangkat.
     </span>
-  </div>
-</div>   
-<div id="panelEditBannerKetua" class="box hidden">
-  <h3>✏️ Edit Pengumuman Running Text (Khusus Ketua)</h3>
-  <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+  </div>   
+        
+<!-- Panel Edit Khusus Ketua RT -->
+  <div id="panelEditBannerKetua" class="hidden" style="margin-top:12px;">
+    <label for="inputBannerInfo" style="display:block;font-size:0.8rem;font-weight:600;margin-bottom:6px;">
+      Edit Teks Berjalan (Khusus Ketua RT)
+    </label>
     <input
-      type="text"
       id="inputBannerInfo"
-      placeholder="Tulis pengumuman berjalan baru..."
-      style="flex: 1; min-width: 220px; padding: 8px 12px; border: 1px solid #d1d5db; border-radius: 6px;"
+      type="text"
+      placeholder="Masukkan teks pengumuman berjalan..."
+      style="width:100%;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;margin-bottom:8px;box-sizing:border-box;"
     />
-    <button type="button" id="btnSimpanBanner" class="btn-primary">
+    <button id="btnSimpanBanner" type="button" class="btn-primary">
       Simpan Pengumuman
     </button>
   </div>
