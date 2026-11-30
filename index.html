@@ -392,263 +392,328 @@
 
   sinkronkanPanelBannerKetua(userObj);
 } 
-    const SUPABASE_URL = "https://tqmifufjhkehbgccajww.supabase.co";
-    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRxbWlmdWZqaGtlaGJnY2Nhand3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3MDIwOTIsImV4cCI6MjExMTI3ODA5Mn0.0GmiI_6QbTMwZegUl9V0Evpj6vuzTDIp-kGiG4JGgKk";
+<script>
+  const SUPABASE_URL = "https://tqmifufjhkehbgccajww.supabase.co";
+  const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRxbWlmdWZqaGtlaGJnY2Nhand3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3MDIwOTIsImV4cCI6MjExMTI3ODA5Mn0.0GmiI_6QbTMwZegUl9V0Evpj6vuzTDIp-kGiG4JGgKk";
 
-    const dbStatus = document.getElementById("dbStatus");
-    const supabaseClient = (window.supabase && SUPABASE_URL.startsWith("https://") && SUPABASE_ANON_KEY.length > 20)
-      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
-      : null;
+  const dbStatus = document.getElementById("dbStatus");
+  const supabaseClient = (window.supabase && SUPABASE_URL.startsWith("https://") && SUPABASE_ANON_KEY.length > 20)
+    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+    : null;
 
-    if (supabaseClient) {
-      dbStatus.textContent = "🟢 Terhubung Realtime (Supabase)";
-    } else {
-      dbStatus.textContent = "⚠️ Koneksi Supabase belum siap";
-    }
-
-    const AKUN = {
-      warga: { user: "warga53", pass: "123456", nama: "Warga RT 53" },
-      ketua: { user: "ketua", pass: "rt53ketua", nama: "Ketua RT 53" },
-      sekretaris: { user: "sekretaris", pass: "rt53sekre", nama: "Sekretaris RT 53" },
-      bendahara: { user: "bendahara", pass: "rt53bend", nama: "Bendahara RT 53" }
-    };
-
-    function escapeHtml(value) {
-      return String(value ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
-    }
-
-    function getTanggalHariIni() {
-      const now = new Date();
-      const yyyy = now.getFullYear();
-      const mm = String(now.getMonth() + 1).padStart(2, "0");
-      const dd = String(now.getDate()).padStart(2, "0");
-      return `${yyyy}-${mm}-${dd}`;
-    }
-
-    function urutkanTerbaru(rows) {
-      if (!Array.isArray(rows)) return [];
-      return [...rows].sort((a, b) => Number(b.id || 0) - Number(a.id || 0));
-    }
-
-    // 1. Navigasi Tab Bawah
-    const navItems = document.querySelectorAll(".nav-item");
-    const tabPages = document.querySelectorAll(".tab-page");
-    navItems.forEach(btn => {
-      btn.onclick = function () {
-        const target = this.getAttribute("data-target");
-        navItems.forEach(n => n.classList.remove("active"));
-        tabPages.forEach(p => p.classList.remove("active"));
-        this.classList.add("active");
-        document.getElementById("page-" + target).classList.add("active");
-      };
-    });
-
-    // 2. Modal Login & Hak Akses
-    const modal = document.getElementById("modalLogin");
-    const btnLoginModal = document.getElementById("btnLoginModal");
-    const btnCloseModal = document.getElementById("btnCloseModal");
-    const btnLogout = document.getElementById("btnLogout");
-    const formLogin = document.getElementById("formLogin");
-
-    btnLoginModal.onclick = () => {
-      document.getElementById("loginMsg").textContent = "";
-      modal.classList.add("open");
-    };
-    btnCloseModal.onclick = () => modal.classList.remove("open");
-    modal.onclick = (e) => { if (e.target === modal) modal.classList.remove("open"); };
-
-    function updateAuthUI(userObj) {
-      const isPengurus = userObj && ["ketua", "sekretaris", "bendahara"].includes(userObj.role);
-      document.getElementById("subHeader").textContent = userObj ? `Login sebagai: ${userObj.nama}` : "Sistem Informasi Rukun Tetangga";
-      btnLoginModal.classList.toggle("hidden", !!userObj);
-      btnLogout.classList.toggle("hidden", !userObj);
-      document.getElementById("adminWargaBox").classList.toggle("hidden", !isPengurus);
-      document.getElementById("adminKasBox").classList.toggle("hidden", !isPengurus);
-      document.getElementById("cctvGuest").classList.toggle("hidden", !!userObj);
-      document.getElementById("cctvMember").classList.toggle("hidden", !userObj);
-    }
-
-formLogin.onsubmit = function (e) {
-  e.preventDefault();
-  const role = document.getElementById("loginRole").value;
-  const pass = document.getElementById("loginPass").value.trim();
-
-  if (AKUN[role] && AKUN[role].pass === pass) {
-    const session = { role, nama: AKUN[role].nama };
-    localStorage.setItem("rt53_user", JSON.stringify(session));
-    updateAuthUI(session);
-    modal.classList.remove("open");
-    formLogin.reset();
-    document.getElementById("loginMsg").textContent = "";
+  if (supabaseClient) {
+    dbStatus.textContent = "🟢 Terhubung Realtime (Supabase)";
   } else {
-    document.getElementById("loginMsg").textContent = "PIN / Password salah.";
+    dbStatus.textContent = "⚠️ Koneksi Supabase belum siap";
   }
-};
 
-    btnLogout.onclick = () => {
-      localStorage.removeItem("rt53_user");
-      updateAuthUI(null);
+  const AKUN = {
+    warga: { user: "warga53", pass: "123456", nama: "Warga RT 53" },
+    ketua: { user: "ketua", pass: "rt53ketua", nama: "Ketua RT 53" },
+    sekretaris: { user: "sekretaris", pass: "rt53sekre", nama: "Sekretaris RT 53" },
+    bendahara: { user: "bendahara", pass: "rt53bend", nama: "Bendahara RT 53" }
+  };
+
+  function escapeHtml(value) {
+    return String(value ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function getTanggalHariIni() {
+    const now = new Date();
+    const yyyy = now.getFullYear();
+    const mm = String(now.getMonth() + 1).padStart(2, "0");
+    const dd = String(now.getDate()).padStart(2, "0");
+    return `${yyyy}-${mm}-${dd}`;
+  }
+
+  function urutkanTerbaru(rows) {
+    if (!Array.isArray(rows)) return [];
+    return [...rows].sort((a, b) => Number(b.id || 0) - Number(a.id || 0));
+  }
+
+  // 1. Navigasi Tab Bawah
+  const navItems = document.querySelectorAll(".nav-item");
+  const tabPages = document.querySelectorAll(".tab-page");
+  navItems.forEach(btn => {
+    btn.onclick = function () {
+      const target = this.getAttribute("data-target");
+      navItems.forEach(n => n.classList.remove("active"));
+      tabPages.forEach(p => p.classList.remove("active"));
+      this.classList.add("active");
+      document.getElementById("page-" + target).classList.add("active");
     };
+  });
 
-    updateAuthUI(JSON.parse(localStorage.getItem("rt53_user") || "null"));
+  // 2. Modal Login, Hak Akses & Panel Edit Ketua RT
+  const modal = document.getElementById("modalLogin");
+  const btnLoginModal = document.getElementById("btnLoginModal");
+  const btnCloseModal = document.getElementById("btnCloseModal");
+  const btnLogout = document.getElementById("btnLogout");
+  const formLogin = document.getElementById("formLogin");
 
-    // 3. Muat Semua Data (Warga, Surat, Kas)
-    async function muatSemuaData() {
-      if (!supabaseClient) return;
+  const teksBannerInfo = document.getElementById("teksBannerInfo");
+  const inputBannerInfo = document.getElementById("inputBannerInfo");
+  const btnSimpanBanner = document.getElementById("btnSimpanBanner");
+  const panelEditBannerKetua = document.getElementById("panelEditBannerKetua");
 
-      const [resWarga, resSurat, resKas] = await Promise.all([
-        supabaseClient.from("warga").select("*"),
-        supabaseClient.from("surat").select("*"),
-        supabaseClient.from("kas").select("*")
-      ]);
+  function sinkronkanPanelBannerKetua(userObj) {
+    const isKetua = Boolean(userObj && userObj.role === "ketua");
+    if (panelEditBannerKetua) {
+      panelEditBannerKetua.classList.toggle("hidden", !isKetua);
+    }
+    if (isKetua && inputBannerInfo && teksBannerInfo) {
+      inputBannerInfo.value = teksBannerInfo.textContent.trim();
+    }
+  }
 
-      if (resWarga.error || resSurat.error || resKas.error) {
-        const err = resWarga.error || resSurat.error || resKas.error;
-        console.error("Error memuat Supabase:", err);
-        dbStatus.textContent = "❌ Gagal memuat data (" + err.message + ")";
-        return;
+  btnLoginModal.onclick = () => {
+    document.getElementById("loginMsg").textContent = "";
+    modal.classList.add("open");
+  };
+  btnCloseModal.onclick = () => modal.classList.remove("open");
+  modal.onclick = (e) => {
+    if (e.target === modal) modal.classList.remove("open");
+  };
+
+  function updateAuthUI(userObj) {
+    const isPengurus = Boolean(userObj && ["ketua", "sekretaris", "bendahara"].includes(userObj.role));
+    document.getElementById("subHeader").textContent = userObj
+      ? `Login sebagai: ${userObj.nama}`
+      : "Sistem Informasi Rukun Tetangga";
+    btnLoginModal.classList.toggle("hidden", !!userObj);
+    btnLogout.classList.toggle("hidden", !userObj);
+    document.getElementById("adminWargaBox").classList.toggle("hidden", !isPengurus);
+    document.getElementById("adminKasBox").classList.toggle("hidden", !isPengurus);
+    document.getElementById("cctvGuest").classList.toggle("hidden", !!userObj);
+    document.getElementById("cctvMember").classList.toggle("hidden", !userObj);
+    sinkronkanPanelBannerKetua(userObj);
+  }
+
+  formLogin.onsubmit = function (e) {
+    e.preventDefault();
+    const role = document.getElementById("loginRole").value;
+    const pass = document.getElementById("loginPass").value.trim();
+    if (AKUN[role] && AKUN[role].pass === pass) {
+      const session = { role, nama: AKUN[role].nama };
+      localStorage.setItem("rt53_user", JSON.stringify(session));
+      updateAuthUI(session);
+      modal.classList.remove("open");
+      formLogin.reset();
+      document.getElementById("loginMsg").textContent = "";
+    } else {
+      document.getElementById("loginMsg").textContent = "PIN / Password salah.";
+    }
+  };
+
+  btnLogout.onclick = () => {
+    localStorage.removeItem("rt53_user");
+    updateAuthUI(null);
+  };
+
+  updateAuthUI(JSON.parse(localStorage.getItem("rt53_user") || "null"));
+
+  // 3. Muat & Simpan Pengumuman Running Text (Supabase)
+  async function muatPengumumanBanner() {
+    if (!supabaseClient || !teksBannerInfo) return;
+    const { data, error } = await supabaseClient
+      .from("pengumuman")
+      .select("isi")
+      .eq("id", 1)
+      .maybeSingle();
+
+    if (error) {
+      console.error("Gagal memuat pengumuman:", error.message);
+      return;
+    }
+
+    if (data && data.isi) {
+      teksBannerInfo.textContent = data.isi;
+      const sesiAktif = JSON.parse(localStorage.getItem("rt53_user") || "null");
+      if (sesiAktif && sesiAktif.role === "ketua" && inputBannerInfo) {
+        inputBannerInfo.value = data.isi;
+      }
+    }
+  }
+
+  if (btnSimpanBanner) {
+    btnSimpanBanner.onclick = async function () {
+      if (!supabaseClient) return alert("Koneksi Supabase belum siap.");
+      const teksBaru = inputBannerInfo ? inputBannerInfo.value.trim() : "";
+      if (!teksBaru) return alert("Isi pengumuman tidak boleh kosong.");
+
+      btnSimpanBanner.disabled = true;
+      const teksTombolAwal = btnSimpanBanner.textContent;
+      btnSimpanBanner.textContent = "Menyimpan...";
+
+      const { error } = await supabaseClient
+        .from("pengumuman")
+        .upsert(
+          {
+            id: 1,
+            isi: teksBaru,
+            updated_at: new Date().toISOString()
+          },
+          { onConflict: "id" }
+        );
+
+      btnSimpanBanner.disabled = false;
+      btnSimpanBanner.textContent = teksTombolAwal;
+
+      if (error) {
+        return alert("Gagal menyimpan pengumuman: " + error.message);
       }
 
-      dbStatus.textContent = "🟢 Terhubung Realtime (Supabase)";
+      teksBannerInfo.textContent = teksBaru;
+      alert("Pengumuman running text berhasil disimpan dan disinkronkan.");
+    };
+  }
 
-      const warga = urutkanTerbaru(resWarga.data);
-      const surat = urutkanTerbaru(resSurat.data);
-      const kas = urutkanTerbaru(resKas.data);
+  // 4. Muat Semua Data (Warga, Surat, Kas)
+  async function muatSemuaData() {
+    if (!supabaseClient) return;
+    const [resWarga, resSurat, resKas] = await Promise.all([
+      supabaseClient.from("warga").select("*"),
+      supabaseClient.from("surat").select("*"),
+      supabaseClient.from("kas").select("*")
+    ]);
 
-      // Statistik Beranda
-      document.getElementById("statWarga").textContent = warga.length;
-      document.getElementById("statSurat").textContent = surat.length;
-
-      let saldo = 0;
-      kas.forEach(k => {
-        const nilai = Number(k.nominal) || 0;
-        saldo += k.jenis === "masuk" ? nilai : -nilai;
-      });
-      document.getElementById("statKas").textContent = "Rp " + saldo.toLocaleString("id-ID");
-
-      // Render Daftar Warga
-      document.getElementById("listWarga").innerHTML = warga.length
-        ? warga.map(w => `
-            <div class="list-item">
-              <div>
-                <strong>${escapeHtml(w.nama)}</strong>
-                <div class="list-meta">Blok / No. Rumah: ${escapeHtml(w.blok)}</div>
-              </div>
-              <span class="badge">Terdaftar</span>
-            </div>
-          `).join("")
-        : "Belum ada data warga.";
-
-      // Render Daftar Surat
-      document.getElementById("listSurat").innerHTML = surat.length
-        ? surat.map(s => `
-            <div class="list-item">
-              <div>
-                <strong>${escapeHtml(s.nama)}</strong> — ${escapeHtml(s.jenis)}
-                <div class="list-meta">${escapeHtml(s.ket)}</div>
-              </div>
-              <span class="badge">${escapeHtml(s.status || "Diajukan")}</span>
-            </div>
-          `).join("")
-        : "Belum ada pengajuan surat.";
-
-      // Render Laporan Kas RT
-      document.getElementById("listKas").innerHTML = kas.length
-        ? kas.map(k => {
-            const isMasuk = k.jenis === "masuk";
-            const nilai = Number(k.nominal) || 0;
-            const infoTanggal = k.tanggal ? ` • ${escapeHtml(k.tanggal)}` : "";
-            return `
-              <div class="list-item">
-                <div>
-                  <span>${escapeHtml(k.ket)}</span>
-                  <div class="list-meta">${isMasuk ? "Pemasukan" : "Pengeluaran"}${infoTanggal}</div>
-                </div>
-                <strong style="color:${isMasuk ? "#16a34a" : "#dc2626"};white-space:nowrap;">
-                  ${isMasuk ? "+" : "-"} Rp ${nilai.toLocaleString("id-ID")}
-                </strong>
-              </div>
-            `;
-          }).join("")
-        : "Belum ada catatan kas.";
+    if (resWarga.error || resSurat.error || resKas.error) {
+      const err = resWarga.error || resSurat.error || resKas.error;
+      console.error("Error memuat Supabase:", err);
+      dbStatus.textContent = "❌ Gagal memuat data (" + err.message + ")";
+      return;
     }
 
-    // 4. Simpan Data Warga
-    document.getElementById("formWarga").onsubmit = async function (e) {
-      e.preventDefault();
-      if (!supabaseClient) return alert("Koneksi Supabase belum siap.");
-      const btn = document.getElementById("btnSubmitWarga");
-      btn.disabled = true;
+    dbStatus.textContent = "🟢 Terhubung Realtime (Supabase)";
+    const warga = urutkanTerbaru(resWarga.data);
+    const surat = urutkanTerbaru(resSurat.data);
+    const kas = urutkanTerbaru(resKas.data);
 
-      const { error } = await supabaseClient.from("warga").insert([{
-        nama: document.getElementById("wargaNama").value.trim(),
-        blok: document.getElementById("wargaBlok").value.trim()
-      }]);
+    document.getElementById("statWarga").textContent = warga.length;
+    document.getElementById("statSurat").textContent = surat.length;
 
-      btn.disabled = false;
-      if (error) return alert("Gagal menyimpan data warga: " + error.message);
-      this.reset();
-      await muatSemuaData();
-    };
+    let saldo = 0;
+    kas.forEach(k => {
+      const nilai = Number(k.nominal) || 0;
+      saldo += k.jenis === "masuk" ? nilai : -nilai;
+    });
+    document.getElementById("statKas").textContent = "Rp " + saldo.toLocaleString("id-ID");
 
-    // 5. Simpan Pengajuan Surat
-    document.getElementById("formSurat").onsubmit = async function (e) {
-      e.preventDefault();
-      if (!supabaseClient) return alert("Koneksi Supabase belum siap.");
-      const btn = document.getElementById("btnSubmitSurat");
-      btn.disabled = true;
+    document.getElementById("listWarga").innerHTML = warga.length
+      ? warga.map(w => `
+          <div class="list-item">
+            <div>
+              <strong>${escapeHtml(w.nama)}</strong>
+              <div class="list-meta">Blok / No. Rumah: ${escapeHtml(w.blok)}</div>
+            </div>
+            <span class="badge">Terdaftar</span>
+          </div>
+        `).join("")
+      : "Belum ada data warga.";
 
-      const { error } = await supabaseClient.from("surat").insert([{
-        nama: document.getElementById("suratNama").value.trim(),
-        jenis: document.getElementById("suratJenis").value,
-        ket: document.getElementById("suratKet").value.trim(),
-        status: "Diajukan"
-      }]);
+    document.getElementById("listSurat").innerHTML = surat.length
+      ? surat.map(s => `
+          <div class="list-item">
+            <div>
+              <strong>${escapeHtml(s.nama)}</strong> — ${escapeHtml(s.jenis)}
+              <div class="list-meta">${escapeHtml(s.ket)}</div>
+            </div>
+            <span class="badge">${escapeHtml(s.status || "Diajukan")}</span>
+          </div>
+        `).join("")
+      : "Belum ada pengajuan surat.";
 
-      btn.disabled = false;
-      if (error) return alert("Gagal mengajukan surat: " + error.message);
-      this.reset();
-      await muatSemuaData();
-    };
+    document.getElementById("listKas").innerHTML = kas.length
+      ? kas.map(k => {
+          const isMasuk = k.jenis === "masuk";
+          const nilai = Number(k.nominal) || 0;
+          const infoTanggal = k.tanggal ? ` • ${escapeHtml(k.tanggal)}` : "";
+          return `
+            <div class="list-item">
+              <div>
+                <span>${escapeHtml(k.ket)}</span>
+                <div class="list-meta">${isMasuk ? "Pemasukan" : "Pengeluaran"}${infoTanggal}</div>
+              </div>
+              <strong style="color:${isMasuk ? "#16a34a" : "#dc2626"};white-space:nowrap;">
+                ${isMasuk ? "+" : "-"} Rp ${nilai.toLocaleString("id-ID")}
+              </strong>
+            </div>
+          `;
+        }).join("")
+      : "Belum ada catatan kas.";
+  }
 
-    // 6. Simpan Transaksi Kas RT
-    document.getElementById("formKas").onsubmit = async function (e) {
-      e.preventDefault();
-      if (!supabaseClient) return alert("Koneksi Supabase belum siap.");
-      const nominal = Number(document.getElementById("kasNominal").value);
-      if (!nominal || nominal <= 0) return alert("Nominal harus lebih dari 0.");
+  // 5. Simpan Data Warga
+  document.getElementById("formWarga").onsubmit = async function (e) {
+    e.preventDefault();
+    if (!supabaseClient) return alert("Koneksi Supabase belum siap.");
+    const btn = document.getElementById("btnSubmitWarga");
+    btn.disabled = true;
+    const { error } = await supabaseClient.from("warga").insert([{
+      nama: document.getElementById("wargaNama").value.trim(),
+      blok: document.getElementById("wargaBlok").value.trim()
+    }]);
+    btn.disabled = false;
+    if (error) return alert("Gagal menyimpan data warga: " + error.message);
+    this.reset();
+    await muatSemuaData();
+  };
 
-      const btn = document.getElementById("btnSubmitKas");
-      btn.disabled = true;
+  // 6. Simpan Pengajuan Surat
+  document.getElementById("formSurat").onsubmit = async function (e) {
+    e.preventDefault();
+    if (!supabaseClient) return alert("Koneksi Supabase belum siap.");
+    const btn = document.getElementById("btnSubmitSurat");
+    btn.disabled = true;
+    const { error } = await supabaseClient.from("surat").insert([{
+      nama: document.getElementById("suratNama").value.trim(),
+      jenis: document.getElementById("suratJenis").value,
+      ket: document.getElementById("suratKet").value.trim(),
+      status: "Diajukan"
+    }]);
+    btn.disabled = false;
+    if (error) return alert("Gagal mengajukan surat: " + error.message);
+    this.reset();
+    await muatSemuaData();
+  };
 
-      const { error } = await supabaseClient.from("kas").insert([{
-        tanggal: getTanggalHariIni(),
-        jenis: document.getElementById("kasJenis").value,
-        ket: document.getElementById("kasKet").value.trim(),
-        nominal: nominal
-      }]);
+  // 7. Simpan Transaksi Kas RT
+  document.getElementById("formKas").onsubmit = async function (e) {
+    e.preventDefault();
+    if (!supabaseClient) return alert("Koneksi Supabase belum siap.");
+    const nominal = Number(document.getElementById("kasNominal").value);
+    if (!nominal || nominal <= 0) return alert("Nominal harus lebih dari 0.");
+    const btn = document.getElementById("btnSubmitKas");
+    btn.disabled = true;
+    const { error } = await supabaseClient.from("kas").insert([{
+      tanggal: getTanggalHariIni(),
+      jenis: document.getElementById("kasJenis").value,
+      ket: document.getElementById("kasKet").value.trim(),
+      nominal: nominal
+    }]);
+    btn.disabled = false;
+    if (error) return alert("Gagal mencatat kas: " + error.message);
+    this.reset();
+    await muatSemuaData();
+  };
 
-      btn.disabled = false;
-      if (error) return alert("Gagal mencatat kas: " + error.message);
-      this.reset();
-      await muatSemuaData();
-    };
-
-    // 7. Sinkronisasi Realtime Semua Tabel
-    if (supabaseClient) {
-      muatSemuaData();
-      supabaseClient
-        .channel("rt53-realtime")
-        .on("postgres_changes", { event: "*", schema: "public", table: "warga" }, muatSemuaData)
-        .on("postgres_changes", { event: "*", schema: "public", table: "surat" }, muatSemuaData)
-        .on("postgres_changes", { event: "*", schema: "public", table: "kas" }, muatSemuaData)
-        .subscribe();
-    }
-  </script>
+  // 8. Sinkronisasi Realtime Semua Tabel
+  if (supabaseClient) {
+    muatSemuaData();
+    muatPengumumanBanner();
+    supabaseClient
+      .channel("rt53-realtime")
+      .on("postgres_changes", { event: "*", schema: "public", table: "warga" }, muatSemuaData)
+      .on("postgres_changes", { event: "*", schema: "public", table: "surat" }, muatSemuaData)
+      .on("postgres_changes", { event: "*", schema: "public", table: "kas" }, muatSemuaData)
+      .on("postgres_changes", { event: "*", schema: "public", table: "pengumuman" }, muatPengumumanBanner)
+      .subscribe();
+  }
+</script>
 </body>
 </html>
