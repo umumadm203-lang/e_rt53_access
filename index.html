@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>e_RT53 Access - Sistem Informasi Rukun Tetangga</title>
   <!-- Library Resmi Supabase JS v2 -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://tqmifufjhkehbgccajww.supabase.co/rest/v1/"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
     body { background-color: #f3f4f6; color: #1f2937; padding-bottom: 85px; }
@@ -323,13 +323,13 @@
     // =========================================================================
     // WAJIB ISI: Ganti dengan Project URL & Anon Public Key dari Supabase Anda
     // =========================================================================
-    const SUPABASE_URL = "tqmifufjhkehbgccajww";
+    const SUPABASE_URL = "https://tqmifufjhkehbgccajww.supabase.co/rest/v1/";
     const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRxbWlmdWZqaGtlaGJnY2Nhand3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3MDIwOTIsImV4cCI6MjExMTI3ODA5Mn0.0GmiI_6QbTMwZegUl9V0Evpj6vuzTDIp-kGiG4JGgKk";
 
     const dbStatus = document.getElementById("dbStatus");
     let supabaseClient = null;
 
-    if (!SUPABASE_URL.includes("ISI_PROJECT_ID")) {
+    if (!SUPABASE_URL.includes("https://tqmifufjhkehbgccajww.supabase.co/rest/v1/")) {
       supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
       dbStatus.textContent = "🟢 Terhubung Realtime (Supabase)";
     } else {
