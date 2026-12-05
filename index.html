@@ -3,138 +3,139 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>e_RT53 Access - Sistem Informasi Rukun Tetangga </title>
-  <script>
-</script>
+  <title>e_RT53 Access - Sistem Informasi Rukun Tetangga</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-    body { background-color: #f3f4f6; color: #1f2937; padding-bottom: 85px; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: #f8fafc; color: #1e293b; padding-bottom: 80px; }
+    .hidden { display: none !important; }
 
-    /* Header Merah Marun */
+    /* Header */
     header {
-      background: linear-gradient(135deg, #7f1d1d, #991b1b);
-      color: #ffffff;
-      padding: 18px 24px;
+      background: #991b1b;
+      color: white;
+      padding: 16px 20px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.12);
     }
-    header h1 { font-size: 1.35rem; font-weight: 700; }
-    header p { font-size: 0.8rem; color: #fecaca; margin-top: 2px; }
-    .status-pill {
-      display: inline-block;
-      font-size: 0.72rem;
-      padding: 2px 8px;
-      border-radius: 999px;
-      background: rgba(0,0,0,0.25);
-      margin-top: 4px;
-    }
-    .btn-login {
-      background: rgba(255,255,255,0.12);
-      border: 1px solid rgba(255,255,255,0.45);
-      color: #fff;
-      padding: 8px 16px;
+    header h1 { font-size: 1.2rem; font-weight: 800; }
+    header p { font-size: 0.78rem; opacity: 0.9; margin-top: 2px; }
+    #dbStatus { font-size: 0.72rem; margin-top: 4px; font-weight: 600; }
+
+    .btn-header {
+      background: rgba(255,255,255,0.18);
+      color: white;
+      border: 1px solid rgba(255,255,255,0.4);
+      padding: 7px 14px;
       border-radius: 8px;
-      font-size: 0.85rem;
+      font-size: 0.82rem;
       font-weight: 600;
       cursor: pointer;
     }
-    .btn-login:hover { background: rgba(255,255,255,0.22); }
 
-    /* Container & Kartu */
-    .container { max-width: 1100px; margin: 20px auto; padding: 0 16px; }
+    /* Main Container */
+    main { max-width: 720px; margin: 16px auto; padding: 0 14px; }
     .tab-page { display: none; }
     .tab-page.active { display: block; }
 
-    .stats-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 16px;
-      margin-bottom: 20px;
-    }
-    .card {
-      background: #fff;
-      border-radius: 14px;
-      padding: 18px 20px;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.06);
-      border-left: 4px solid #881337;
-    }
-    .card-title { font-size: 0.8rem; color: #6b7280; margin-bottom: 8px; }
-    .card-value { font-size: 1.65rem; font-weight: 700; color: #881337; }
-
     .box {
-      background: #fff;
-      border-radius: 14px;
-      padding: 20px;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.06);
-      border-top: 3px solid #881337;
-      margin-bottom: 16px;
+      background: white;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+      border-top: 3px solid #991b1b;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06);
     }
-    .box h3 { color: #881337; font-size: 1rem; margin-bottom: 12px; }
-    .banner-info {
+    .box h3 { font-size: 1rem; color: #7f1d1d; margin-bottom: 10px; }
+
+    /* Running Text Pengumuman */
+    .marquee-box {
       background: #fef2f2;
-      border-left: 4px solid #881337;
-      padding: 14px 16px;
+      border: 1px solid #fecaca;
+      color: #991b1b;
+      padding: 8px 12px;
       border-radius: 8px;
-      font-size: 0.9rem;
-      color: #374151;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 14px;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+    .marquee-text {
+      display: inline-block;
+      padding-left: 100%;
+      animation: jalan 18s linear infinite;
+    }
+    @keyframes jalan {
+      0% { transform: translate(0, 0); }
+      100% { transform: translate(-100%, 0); }
     }
 
-    /* Form & List */
-    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 12px; }
-    input, select {
+    /* Grid Ringkasan */
+    .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
+    .stat-card {
+      background: white;
+      padding: 14px;
+      border-radius: 10px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+      border-left: 4px solid #991b1b;
+    }
+    .stat-label { font-size: 0.75rem; color: #64748b; font-weight: 600; }
+    .stat-val { font-size: 1.15rem; font-weight: 800; color: #0f172a; margin-top: 4px; }
+
+    /* Form & Input */
+    .form-grid { display: grid; gap: 8px; margin-bottom: 10px; }
+    input, select, textarea {
       width: 100%;
-      padding: 10px 12px;
-      border: 1px solid #d1d5db;
+      padding: 9px 11px;
+      border: 1px solid #cbd5e1;
       border-radius: 8px;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
     }
     .btn-primary {
-      background: #881337;
-      color: #fff;
+      background: #991b1b;
+      color: white;
       border: none;
-      padding: 10px 18px;
+      padding: 10px 14px;
       border-radius: 8px;
       font-weight: 600;
+      font-size: 0.88rem;
       cursor: pointer;
     }
-    .btn-primary:hover { background: #70102d; }
-    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-primary:hover { background: #7f1d1d; }
+
+    /* List Item */
     .list-item {
-      padding: 12px;
-      border: 1px solid #e5e7eb;
-      border-radius: 8px;
-      margin-top: 8px;
+      padding: 10px 0;
+      border-bottom: 1px solid #f1f5f9;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 12px;
-      font-size: 0.9rem;
+      gap: 8px;
+      font-size: 0.88rem;
     }
-    .list-meta { font-size: 0.78rem; color: #6b7280; margin-top: 2px; }
-    .badge {
-      display: inline-block;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: #fef2f2;
-      color: #881337;
-      font-size: 0.75rem;
-      font-weight: 600;
-      white-space: nowrap;
+    .list-item:last-child { border-bottom: none; }
+    .banner-info {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      color: #92400e;
+      padding: 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
     }
 
-    /* Bottom Navigation */
+    /* Footer Navigasi Bawah */
     .bottom-nav {
       position: fixed;
       bottom: 0; left: 0; right: 0;
-      background: #ffffff;
-      border-top: 1px solid #e5e7eb;
+      background: white;
+      border-top: 1px solid #e2e8f0;
       display: flex;
       justify-content: space-around;
       padding: 8px 4px;
-      z-index: 40;
+      z-index: 50;
     }
     .nav-item {
       background: none;
@@ -142,22 +143,19 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 4px;
-      padding: 6px 16px;
-      border-radius: 10px;
-      color: #4b5563;
-      font-size: 0.78rem;
-      font-weight: 600;
+      font-size: 0.72rem;
+      color: #64748b;
       cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 8px;
     }
-    .nav-item span.icon { font-size: 1.2rem; }
-    .nav-item.active { background: #fef2f2; color: #881337; }
+    .nav-item .icon { font-size: 1.2rem; margin-bottom: 2px; }
+    .nav-item.active { color: #991b1b; font-weight: 700; background: #fef2f2; }
 
     /* Modal Login */
     .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.55);
+      position: fixed; inset: 0;
+      background: rgba(15,23,42,0.55);
       display: none;
       align-items: center;
       justify-content: center;
@@ -166,44 +164,20 @@
     }
     .modal-backdrop.open { display: flex; }
     .modal-card {
-      background: #fff;
+      background: white;
       width: 100%;
-      max-width: 400px;
+      max-width: 360px;
       border-radius: 14px;
-      padding: 22px;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+      padding: 18px;
     }
-    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
-    .modal-header h3 { color: #881337; }
-    .close-btn { background: none; border: none; font-size: 1.4rem; cursor: pointer; color: #6b7280; }
-    .field { margin-bottom: 12px; }
-    .field label { display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 4px; color: #374151; }
-    .hidden { display: none !important; }
-    
-  /* Animasi Running Text Banner Info */
-    .banner-info {
-      overflow: hidden;
-      white-space: nowrap;
-      width: 100%;
-      box-sizing: border-box;
-      position: relative;
+    .modal-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 12px;
     }
-
-    .banner-text {
-      display: inline-block;
-      padding-left: 100%;
-      animation: jalanTeks 18s linear infinite;
-    }
-
-    .banner-info:hover .banner-text {
-      animation-play-state: paused;
-    }
-
-    @keyframes jalanTeks {
-      0% { transform: translateX(0); }
-      100% { transform: translateX(-100%); }
-    }
-    </style>
+    .close-btn { background: none; border: none; font-size: 1.4rem; cursor: pointer; }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 4px; }
+  </style>
 </head>
 <body>
 
@@ -211,84 +185,78 @@
     <div>
       <h1>e_RT53 Access</h1>
       <p id="subHeader">Sistem Informasi Rukun Tetangga</p>
-      <span id="dbStatus" class="status-pill">Menghubungkan ke server...</span>
+      <div id="dbStatus">⏳ Menghubungkan database...</div>
     </div>
     <div>
-      <button type="button" id="btnLoginModal" class="btn-login">Login</button>
-      <button type="button" id="btnLogout" class="btn-login hidden">Keluar</button>
+      <button type="button" id="btnLoginModal" class="btn-header">Login</button>
+      <button type="button" id="btnLogout" class="btn-header hidden">Keluar</button>
     </div>
   </header>
 
-  <main class="container">
+  <main>
     <!-- BERANDA -->
     <section id="page-beranda" class="tab-page active">
+      <div class="marquee-box">
+        <span id="bannerRunningText" class="marquee-text">Selamat datang di Layanan Digital RT 53.</span>
+      </div>
+
+      <!-- Panel Edit Pengumuman Khusus Ketua RT -->
+      <div id="panelBannerKetua" class="box hidden" style="border-top-color: #d97706;">
+        <h3>📢 Ubah Teks Pengumuman Berjalan (Khusus Ketua RT)</h3>
+        <form id="formBannerKetua" class="form-grid">
+          <input type="text" id="inputBannerText" placeholder="Tulis pengumuman berjalan..." required />
+          <button type="submit" class="btn-primary" style="background: #d97706;">Update Pengumuman</button>
+        </form>
+      </div>
+
       <div class="stats-grid">
-        <div class="card"><div class="card-title">Total Warga</div><div class="card-value" id="statWarga">0</div></div>
-        <div class="card"><div class="card-title">Surat Masuk</div><div class="card-value" id="statSurat">0</div></div>
-        <div class="card"><div class="card-title">CCTV Aktif</div><div class="card-value">2</div></div>
-        <div class="card"><div class="card-title">Saldo Kas RT</div><div class="card-value" id="statKas">Rp 0</div></div>
-      <!-- KARTU RINGKASAN SALDO POMPANISASI DI BERANDA (Khusus Ketua RT & Admin Pompanisasi) -->
-<div id="dashPompanisasiBox" class="box hidden" style="border-left: 4px solid #0284c7; background: #f0f9ff;">
-  <div style="display: flex; justify-content: space-between; align-items: center;">
-    <div>
-      <div style="font-size: 12px; font-weight: 600; color: #0369a1;">💧 Saldo Kas Pompanisasi</div>
-      <div id="dashSaldoPompa" style="font-size: 20px; font-weight: 800; color: #0c4a6e; margin-top: 2px;">Rp 0</div>
-      <div style="font-size: 11px; color: #475569; margin-top: 2px;">
-        Masuk: <span id="dashMasukPompa" style="color: #16a34a; font-weight: 600;">Rp 0</span> • 
-        Keluar: <span id="dashKeluarPompa" style="color: #dc2626; font-weight: 600;">Rp 0</span>
+        <div class="stat-card">
+          <div class="stat-label">Total Data Warga</div>
+          <div id="dashTotalWarga" class="stat-val">0 KK / Jiwa</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Saldo Kas Utama RT</div>
+          <div id="dashSaldoKas" class="stat-val">Rp 0</div>
+        </div>
       </div>
-    </div>
-    <button type="button" onclick="document.querySelector('.nav-item[data-target=\'kas\']').click()" style="background: #0284c7; color: white; border: none; border-radius: 6px; padding: 6px 10px; font-size: 12px; cursor: pointer;">
-      Kelola →
-    </button>
-  </div>
-</div>
+
+      <!-- KARTU SALDO POMPANISASI DI BERANDA (Khusus Ketua RT & Admin Pompanisasi) -->
+      <div id="dashPompanisasiBox" class="box hidden" style="border-top-color: #0284c7; border-left: 4px solid #0284c7; background: #f0f9ff;">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+          <div>
+            <div style="font-size: 0.78rem; font-weight: 700; color: #0369a1;">💧 Saldo Akhir Kas Pompanisasi</div>
+            <div id="dashSaldoPompa" style="font-size: 1.35rem; font-weight: 800; color: #0c4a6e; margin-top: 2px;">Rp 0</div>
+            <div style="font-size: 0.75rem; color: #475569; margin-top: 4px;">
+              Masuk: <span id="dashMasukPompa" style="color: #16a34a; font-weight: 700;">Rp 0</span> • 
+              Keluar: <span id="dashKeluarPompa" style="color: #dc2626; font-weight: 700;">Rp 0</span>
+            </div>
+          </div>
+          <button type="button" onclick="bukaTabPompanisasi()" style="background: #0284c7; color: white; border: none; border-radius: 8px; padding: 8px 12px; font-size: 0.8rem; font-weight: 600; cursor: pointer; white-space: nowrap;">
+            Kelola →
+          </button>
+        </div>
       </div>
-      <div class="card">
-  <h3>📢 Pengumuman Wilayah RT</h3>
-  <div class="banner-info">
-    <span id="teksBannerInfo" class="banner-text">
-      Selamat datang di Portal Resmi e_RT53 Access. Data warga, pengajuan surat, dan kas RT tersinkronisasi secara real-time di seluruh perangkat.
-    </span>
-  </div>   
-        
-<!-- Panel Edit Khusus Ketua RT -->
-  <div id="panelEditBannerKetua" class="hidden" style="margin-top:12px;">
-    <label for="inputBannerInfo" style="display:block;font-size:0.8rem;font-weight:600;margin-bottom:6px;">
-      Edit Teks Berjalan (Khusus Ketua RT)
-    </label>
-    <input
-      id="inputBannerInfo"
-      type="text"
-      placeholder="Masukkan teks pengumuman berjalan..."
-      style="width:100%;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;margin-bottom:8px;box-sizing:border-box;"
-    />
-    <button id="btnSimpanBanner" type="button" class="btn-primary">
-      Simpan Pengumuman
-    </button>
-  </div>
-</div>
+
+      <div class="box">
+        <h3>ℹ️ Informasi Layanan RT 53</h3>
+        <p style="font-size: 0.86rem; line-height: 1.5; color: #475569;">
+          Gunakan menu navigasi di bagian bawah untuk mengajukan surat pengantar, melihat data warga, mengecek transparansi kas RT, maupun memantau kamera CCTV lingkungan.
+        </p>
+      </div>
     </section>
 
     <!-- SURAT -->
     <section id="page-surat" class="tab-page">
       <div class="box">
         <h3>📄 Pengajuan Surat Pengantar</h3>
-        <form id="formSurat">
-          <div class="form-grid">
-            <input type="text" id="suratNama" placeholder="Nama Lengkap Pemohon" required />
-            <select id="suratJenis">
-              <option value="Surat Pengantar KTP / KK">Surat Pengantar KTP / KK</option>
-              <option value="Surat Keterangan Domisili">Surat Keterangan Domisili</option>
-              <option value="Surat Keterangan Usaha">Surat Keterangan Usaha</option>
-            </select>
-            <input type="text" id="suratKet" placeholder="Keperluan Surat" required />
-          </div>
-          <button type="submit" id="btnSubmitSurat" class="btn-primary">Ajukan Surat</button>
+        <form id="formSurat" class="form-grid">
+          <input type="text" id="suratNama" placeholder="Nama Lengkap Pemohon" required />
+          <input type="text" id="suratJenis" placeholder="Keperluan (misal: Surat Domisili / SKCK)" required />
+          <button type="submit" class="btn-primary">Kirim Pengajuan</button>
         </form>
       </div>
       <div class="box">
-        <h3>Daftar Pengajuan Surat</h3>
+        <h3>Daftar Permohonan Surat</h3>
         <div id="listSurat">Memuat data surat...</div>
       </div>
     </section>
@@ -296,59 +264,56 @@
     <!-- WARGA -->
     <section id="page-warga" class="tab-page">
       <div id="adminWargaBox" class="box hidden">
-        <h3>👥 Tambah Data Warga (Pengurus)</h3>
-        <form id="formWarga">
-          <div class="form-grid">
-            <input type="text" id="wargaNama" placeholder="Nama Kepala Keluarga" required />
-            <input type="text" id="wargaBlok" placeholder="Blok / Nomor Rumah" required />
-          </div>
-          <button type="submit" id="btnSubmitWarga" class="btn-primary">Simpan Data Warga</button>
+        <h3>➕ Tambah Data Warga (Pengurus)</h3>
+        <form id="formWarga" class="form-grid">
+          <input type="text" id="wargaNama" placeholder="Nama Kepala Keluarga / Warga" required />
+          <input type="text" id="wargaAlamat" placeholder="Nomor Rumah / Blok" required />
+          <button type="submit" class="btn-primary">Simpan Data Warga</button>
         </form>
       </div>
       <div class="box">
-        <h3>Data Warga RT 53</h3>
+        <h3>👥 Daftar Warga RT 53</h3>
         <div id="listWarga">Memuat data warga...</div>
       </div>
     </section>
 
-<!-- KAS RT -->
+    <!-- KAS RT & KAS POMPANISASI -->
     <section id="page-kas" class="tab-page">
       <div id="adminKasBox" class="box hidden">
         <h3>💰 Catat Kas RT (Bendahara / Pengurus)</h3>
-        <form id="formKas">
-          <div class="form-grid">
-            <select id="kasJenis">
-              <option value="masuk">Pemasukan (+)</option>
-              <option value="keluar">Pengeluaran (-)</option>
-            </select>
-            <input type="text" id="kasKet" placeholder="Keterangan Transaksi" required />
-            <input type="number" id="kasNominal" min="1" placeholder="Nominal (Rp)" required />
-          </div>
+        <form id="formKas" class="form-grid">
+          <select id="kasJenis">
+            <option value="masuk">Pemasukan (+)</option>
+            <option value="keluar">Pengeluaran (-)</option>
+          </select>
+          <input type="text" id="kasKet" placeholder="Keterangan Transaksi" required />
+          <input type="number" id="kasNominal" min="1" placeholder="Nominal (Rp)" required />
           <button type="submit" id="btnSubmitKas" class="btn-primary">Simpan Transaksi</button>
         </form>
       </div>
+
       <div class="box">
         <h3>Laporan Kas RT</h3>
         <div id="listKas">Memuat data kas...</div>
       </div>
 
       <!-- PANEL KAS POMPANISASI (Khusus Ketua RT & Admin Pompanisasi) -->
-      <div id="sectionPompanisasi" class="box hidden" style="margin-top: 16px; border-left: 4px solid #0284c7;">
-        <h3>💧 Laporan Kas Pompanisasi</h3>
-        <p style="font-size: 13px; color: #64748b;">Akses khusus Ketua RT & Admin Pompanisasi</p>
+      <div id="sectionPompanisasi" class="box hidden" style="border-top-color: #0284c7; border-left: 4px solid #0284c7;">
+        <h3 style="color: #0369a1;">💧 Laporan Kas Pompanisasi</h3>
+        <p style="font-size: 12px; color: #64748b; margin-bottom: 10px;">Akses khusus Ketua RT & Admin Pompanisasi</p>
 
         <!-- Ringkasan Saldo Akhir -->
-        <div style="background: #f0f9ff; padding: 12px; border-radius: 8px; margin: 12px 0;">
-          <div style="font-size: 12px; color: #0369a1;">Saldo Akhir Pompanisasi</div>
-          <div id="saldoAkhirPompanisasi" style="font-size: 22px; font-weight: bold; color: #0c4a6e;">Rp 0</div>
+        <div style="background: #f0f9ff; padding: 12px; border-radius: 8px; margin-bottom: 14px;">
+          <div style="font-size: 12px; color: #0369a1; font-weight: 600;">Saldo Akhir Pompanisasi</div>
+          <div id="saldoAkhirPompanisasi" style="font-size: 22px; font-weight: 800; color: #0c4a6e;">Rp 0</div>
           <div style="font-size: 12px; margin-top: 4px; color: #475569;">
-            Masuk: <span id="totalMasukPompa" style="color: #16a34a; font-weight: 600;">Rp 0</span> | 
-            Keluar: <span id="totalKeluarPompa" style="color: #dc2626; font-weight: 600;">Rp 0</span>
+            Masuk: <span id="totalMasukPompa" style="color: #16a34a; font-weight: 700;">Rp 0</span> | 
+            Keluar: <span id="totalKeluarPompa" style="color: #dc2626; font-weight: 700;">Rp 0</span>
           </div>
         </div>
 
-        <!-- Form Input Transaksi Pompanisasi -->
-        <form id="formKasPompa" style="display: grid; gap: 8px; margin-bottom: 16px;">
+        <!-- Form Input & Edit Transaksi Pompanisasi -->
+        <form id="formKasPompa" class="form-grid" style="margin-bottom: 16px;">
           <input type="date" id="tglPompa" required />
           <input type="text" id="ketPompa" placeholder="Keterangan (misal: Iuran pompa / Beli pipa)" required />
           <select id="jenisPompa" required>
@@ -356,9 +321,14 @@
             <option value="keluar">Pengeluaran (-)</option>
           </select>
           <input type="number" id="nominalPompa" placeholder="Nominal (Rp)" min="1" required />
-          <button type="submit" class="btn-primary" style="background: #0284c7;">
-            + Simpan Transaksi Pompanisasi
-          </button>
+          <div style="display: flex; gap: 8px;">
+            <button type="submit" id="btnSubmitPompa" class="btn-primary" style="background: #0284c7; flex: 1;">
+              + Simpan Transaksi Pompanisasi
+            </button>
+            <button type="button" id="btnBatalEditPompa" onclick="resetFormKasPompa()" class="hidden" style="background: #64748b; color: white; border: none; border-radius: 8px; padding: 0 12px; cursor: pointer; font-size: 0.85rem;">
+              Batal
+            </button>
+          </div>
         </form>
 
         <!-- Daftar Riwayat Transaksi -->
@@ -379,12 +349,13 @@
         </div>
       </div>
     </section>
+
     <!-- CCTV -->
     <section id="page-cctv" class="tab-page">
       <div class="box">
         <h3>📹 Pantauan CCTV Lingkungan (2 Kamera Aktif)</h3>
         <div id="cctvGuest" class="banner-info">
-          Silakan klik <strong>Login Warga / Pengurus</strong> di pojok kanan atas untuk membuka akses kamera CCTV.
+          Silakan klik <strong>Login</strong> di pojok kanan atas untuk membuka akses kamera CCTV.
         </div>
         <div id="cctvMember" class="hidden">
           <div class="list-item"><strong>Kamera 01 - Gerbang Utama RT 53</strong><span style="color:#16a34a;font-weight:700;">● ONLINE</span></div>
@@ -394,16 +365,17 @@
     </section>
   </main>
 
-  <!-- Navigasi Bawah -->
+  <!-- Footer Navigasi Bawah -->
   <nav class="bottom-nav">
     <button type="button" class="nav-item active" data-target="beranda"><span class="icon">🏠</span><span>Beranda</span></button>
     <button type="button" class="nav-item" data-target="surat"><span class="icon">📄</span><span>Surat</span></button>
     <button type="button" class="nav-item" data-target="warga"><span class="icon">👥</span><span>Warga</span></button>
     <button type="button" class="nav-item" data-target="kas"><span class="icon">💰</span><span>Kas RT</span></button>
+    <button type="button" id="navPompa" class="nav-item hidden" onclick="bukaTabPompanisasi()"><span class="icon">💧</span><span>Pompa</span></button>
     <button type="button" class="nav-item" data-target="cctv"><span class="icon">📹</span><span>CCTV</span></button>
   </nav>
 
-<!-- Modal Login -->
+  <!-- Modal Login -->
   <div id="modalLogin" class="modal-backdrop">
     <div class="modal-card">
       <div class="modal-header">
@@ -414,12 +386,12 @@
         <div class="field">
           <label for="loginRole">Username / Peran</label>
           <select id="loginRole">
-  <option value="warga">Warga RT 53 (warga53)</option>
-  <option value="ketua">Ketua RT 53 (ketua)</option>
-  <option value="sekretaris">Sekretaris RT 53 (sekretaris)</option>
-  <option value="bendahara">Bendahara RT 53 (bendahara)</option>
-  <option value="pompanisasi">Admin Pompanisasi (pompa53)</option>
-</select>
+            <option value="warga">Warga RT 53 (warga53)</option>
+            <option value="ketua">Ketua RT 53 (ketua)</option>
+            <option value="sekretaris">Sekretaris RT 53 (sekretaris)</option>
+            <option value="bendahara">Bendahara RT 53 (bendahara)</option>
+            <option value="pompanisasi">Admin Pompanisasi (pompa53)</option>
+          </select>
         </div>
         <div class="field">
           <label for="loginPass">PIN / Password</label>
@@ -432,366 +404,536 @@
   </div>
 
   <script>
-  function updateAuthUI(userObj) {
-  const isPengurus = Boolean(userObj && ["ketua", "sekretaris", "bendahara"].includes(userObj.role));
-  const isPompanisasiAccess = Boolean(userObj && ["ketua", "pompanisasi"].includes(userObj.role));
-  
-  const subHeader = document.getElementById("subHeader");
-  const adminWargaBox = document.getElementById("adminWargaBox");
-  const adminKasBox = document.getElementById("adminKasBox");
-  const sectionPompanisasi = document.getElementById("sectionPompanisasi");
-  const cctvGuest = document.getElementById("cctvGuest");
-  const cctvMember = document.getElementById("cctvMember");
+    const SUPABASE_URL = "https://tqmifufjhkehbgccajww.supabase.co";
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRxbWlmdWZqaGtlaGJnY2Nhand3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3MDIwOTIsImV4cCI6MjExMTI3ODA5Mn0.0GmiI_6QbTMwZegUl9V0Evpj6vuzTDIp-kGiG4JGgKk";
 
-  if (subHeader) {
-    subHeader.textContent = userObj
-      ? `Login sebagai: ${userObj.nama}`
-      : "Sistem Informasi Rukun Tetangga";
-  }
-  if (btnLoginModal) btnLoginModal.classList.toggle("hidden", !!userObj);
-  if (btnLogout) btnLogout.classList.toggle("hidden", !userObj);
-  if (adminWargaBox) adminWargaBox.classList.toggle("hidden", !isPengurus);
-  if (adminKasBox) adminKasBox.classList.toggle("hidden", !isPengurus);
-  if (sectionPompanisasi) sectionPompanisasi.classList.toggle("hidden", !isPompanisasiAccess);
-  if (cctvGuest) cctvGuest.classList.toggle("hidden", !!userObj);
-  if (cctvMember) cctvMember.classList.toggle("hidden", !userObj);
+    const dbStatus = document.getElementById("dbStatus");
+    const supabaseClient = (window.supabase && SUPABASE_URL.startsWith("https://") && SUPABASE_ANON_KEY.length > 20)
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
 
-  sinkronkanPanelBannerKetua(userObj);
-}
-
-  const SUPABASE_URL = "https://tqmifufjhkehbgccajww.supabase.co";
-  const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRxbWlmdWZqaGtlaGJnY2Nhand3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3MDIwOTIsImV4cCI6MjExMTI3ODA5Mn0.0GmiI_6QbTMwZegUl9V0Evpj6vuzTDIp-kGiG4JGgKk";
-
-  const dbStatus = document.getElementById("dbStatus");
-  const supabaseClient = (window.supabase && SUPABASE_URL.startsWith("https://") && SUPABASE_ANON_KEY.length > 20)
-    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
-    : null;
-
-  if (supabaseClient) {
-    dbStatus.textContent = "🟢 Terhubung Realtime";
-  } else {
-    dbStatus.textContent = "⚠️ Koneksi belum siap";
-  }
- const AKUN = {
-  warga: { user: "warga53", pass: "123456", nama: "Warga RT 53" },
-  ketua: { user: "ketua", pass: "rt53ketua", nama: "Ketua RT 53" },
-  sekretaris: { user: "sekretaris", pass: "rt53sekre", nama: "Sekretaris RT 53" },
-  bendahara: { user: "bendahara", pass: "rt53bend", nama: "Bendahara RT 53" },
-  pompanisasi: { user: "pompa53", pass: "rt53pompa", nama: "Admin Pompanisasi" } // Akun baru
-};
-
-  function escapeHtml(value) {
-    return String(value ?? "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#39;");
-  }
-
-  function getTanggalHariIni() {
-    const now = new Date();
-    const yyyy = now.getFullYear();
-    const mm = String(now.getMonth() + 1).padStart(2, "0");
-    const dd = String(now.getDate()).padStart(2, "0");
-    return `${yyyy}-${mm}-${dd}`;
-  }
-
-  function urutkanTerbaru(rows) {
-    if (!Array.isArray(rows)) return [];
-    return [...rows].sort((a, b) => Number(b.id || 0) - Number(a.id || 0));
-  }
-
-  // 1. Navigasi Tab Bawah
-  const navItems = document.querySelectorAll(".nav-item");
-  const tabPages = document.querySelectorAll(".tab-page");
-  navItems.forEach(btn => {
-    btn.onclick = function () {
-      const target = this.getAttribute("data-target");
-      navItems.forEach(n => n.classList.remove("active"));
-      tabPages.forEach(p => p.classList.remove("active"));
-      this.classList.add("active");
-      document.getElementById("page-" + target).classList.add("active");
-    };
-  });
-
-  // 2. Modal Login, Hak Akses & Panel Edit Ketua RT
-  const modal = document.getElementById("modalLogin");
-  const btnLoginModal = document.getElementById("btnLoginModal");
-  const btnCloseModal = document.getElementById("btnCloseModal");
-  const btnLogout = document.getElementById("btnLogout");
-  const formLogin = document.getElementById("formLogin");
-
-  const teksBannerInfo = document.getElementById("teksBannerInfo");
-  const inputBannerInfo = document.getElementById("inputBannerInfo");
-  const btnSimpanBanner = document.getElementById("btnSimpanBanner");
-  const panelEditBannerKetua = document.getElementById("panelEditBannerKetua");
-
-  function sinkronkanPanelBannerKetua(userObj) {
-    const isKetua = Boolean(userObj && userObj.role === "ketua");
-    if (panelEditBannerKetua) {
-      panelEditBannerKetua.classList.toggle("hidden", !isKetua);
-    }
-    if (isKetua && inputBannerInfo && teksBannerInfo) {
-      inputBannerInfo.value = teksBannerInfo.textContent.trim();
-    }
-  }
-
-  btnLoginModal.onclick = () => {
-    document.getElementById("loginMsg").textContent = "";
-    modal.classList.add("open");
-  };
-  btnCloseModal.onclick = () => modal.classList.remove("open");
-  modal.onclick = (e) => {
-    if (e.target === modal) modal.classList.remove("open");
-  };
-
-  function updateAuthUI(userObj) {
-    const isPengurus = Boolean(userObj && ["ketua", "sekretaris", "bendahara"].includes(userObj.role));
-    document.getElementById("subHeader").textContent = userObj
-      ? `Login sebagai: ${userObj.nama}`
-      : "Sistem Informasi Rukun Tetangga";
-    btnLoginModal.classList.toggle("hidden", !!userObj);
-    btnLogout.classList.toggle("hidden", !userObj);
-    document.getElementById("adminWargaBox").classList.toggle("hidden", !isPengurus);
-    document.getElementById("adminKasBox").classList.toggle("hidden", !isPengurus);
-    document.getElementById("cctvGuest").classList.toggle("hidden", !!userObj);
-    document.getElementById("cctvMember").classList.toggle("hidden", !userObj);
-    sinkronkanPanelBannerKetua(userObj);
-  }
-
-  formLogin.onsubmit = function (e) {
-    e.preventDefault();
-    const role = document.getElementById("loginRole").value;
-    const pass = document.getElementById("loginPass").value.trim();
-    if (AKUN[role] && AKUN[role].pass === pass) {
-      const session = { role, nama: AKUN[role].nama };
-      localStorage.setItem("rt53_user", JSON.stringify(session));
-      updateAuthUI(session);
-      modal.classList.remove("open");
-      formLogin.reset();
-      document.getElementById("loginMsg").textContent = "";
+    if (supabaseClient) {
+      dbStatus.textContent = "🟢 Terhubung Realtime (Supabase)";
     } else {
-      document.getElementById("loginMsg").textContent = "PIN / Password salah.";
-    }
-  };
-
-  btnLogout.onclick = () => {
-    localStorage.removeItem("rt53_user");
-    updateAuthUI(null);
-  };
-
-  updateAuthUI(JSON.parse(localStorage.getItem("rt53_user") || "null"));
-
-  // 3. Muat & Simpan Pengumuman Running Text (Supabase)
-  async function muatPengumumanBanner() {
-    if (!supabaseClient || !teksBannerInfo) return;
-    const { data, error } = await supabaseClient
-      .from("pengumuman")
-      .select("isi")
-      .eq("id", 1)
-      .maybeSingle();
-
-    if (error) {
-      console.error("Gagal memuat pengumuman:", error.message);
-      return;
+      dbStatus.textContent = "⚠️ Koneksi database belum siap";
     }
 
-    if (data && data.isi) {
-      teksBannerInfo.textContent = data.isi;
-      const sesiAktif = JSON.parse(localStorage.getItem("rt53_user") || "null");
-      if (sesiAktif && sesiAktif.role === "ketua" && inputBannerInfo) {
-        inputBannerInfo.value = data.isi;
+    const AKUN = {
+      warga: { user: "warga53", pass: "123456", nama: "Warga RT 53" },
+      ketua: { user: "ketua", pass: "rt53ketua", nama: "Ketua RT 53" },
+      sekretaris: { user: "sekretaris", pass: "rt53sekre", nama: "Sekretaris RT 53" },
+      bendahara: { user: "bendahara", pass: "rt53bend", nama: "Bendahara RT 53" },
+      pompanisasi: { user: "pompa53", pass: "rt53pompa", nama: "Admin Pompanisasi" }
+    };
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function formatRupiah(angka) {
+      return "Rp " + Number(angka || 0).toLocaleString("id-ID");
+    }
+
+    function getTanggalHariIni() {
+      return new Date().toISOString().split("T")[0];
+    }
+
+    // === NAVIGASI TAB ===
+    const navButtons = document.querySelectorAll(".nav-item[data-target]");
+    const tabPages = document.querySelectorAll(".tab-page");
+
+    navButtons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        const target = btn.getAttribute("data-target");
+        document.querySelectorAll(".nav-item").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        tabPages.forEach(p => p.classList.toggle("active", p.id === `page-${target}`));
+      });
+    });
+
+    window.bukaTabPompanisasi = function() {
+      const tabKasBtn = document.querySelector('.nav-item[data-target="kas"]');
+      if (tabKasBtn) tabKasBtn.click();
+      const navPompa = document.getElementById("navPompa");
+      if (navPompa) {
+        document.querySelectorAll(".nav-item").forEach(b => b.classList.remove("active"));
+        navPompa.classList.add("active");
+      }
+      setTimeout(() => {
+        const panel = document.getElementById("sectionPompanisasi");
+        if (panel) panel.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 150);
+    };
+
+    // === AUTENTIKASI & HAK AKSES ===
+    const btnLoginModal = document.getElementById("btnLoginModal");
+    const btnLogout = document.getElementById("btnLogout");
+    const modalLogin = document.getElementById("modalLogin");
+    const btnCloseModal = document.getElementById("btnCloseModal");
+    const formLogin = document.getElementById("formLogin");
+    const loginMsg = document.getElementById("loginMsg");
+
+    function sinkronkanPanelBannerKetua(userObj) {
+      const panelBanner = document.getElementById("panelBannerKetua");
+      const isKetua = Boolean(userObj && userObj.role === "ketua");
+      if (panelBanner) panelBanner.classList.toggle("hidden", !isKetua);
+    }
+
+    function updateAuthUI(userObj) {
+      const isPengurus = Boolean(userObj && ["ketua", "sekretaris", "bendahara"].includes(userObj.role));
+      const isPompanisasiAccess = Boolean(userObj && ["ketua", "pompanisasi"].includes(userObj.role));
+
+      const subHeader = document.getElementById("subHeader");
+      const adminWargaBox = document.getElementById("adminWargaBox");
+      const adminKasBox = document.getElementById("adminKasBox");
+      const sectionPompanisasi = document.getElementById("sectionPompanisasi");
+      const dashPompanisasiBox = document.getElementById("dashPompanisasiBox");
+      const navPompa = document.getElementById("navPompa");
+      const cctvGuest = document.getElementById("cctvGuest");
+      const cctvMember = document.getElementById("cctvMember");
+
+      if (subHeader) {
+        subHeader.textContent = userObj
+          ? `Login sebagai: ${userObj.nama}`
+          : "Sistem Informasi Rukun Tetangga";
+      }
+      if (btnLoginModal) btnLoginModal.classList.toggle("hidden", !!userObj);
+      if (btnLogout) btnLogout.classList.toggle("hidden", !userObj);
+      if (adminWargaBox) adminWargaBox.classList.toggle("hidden", !isPengurus);
+      if (adminKasBox) adminKasBox.classList.toggle("hidden", !isPengurus);
+      if (sectionPompanisasi) sectionPompanisasi.classList.toggle("hidden", !isPompanisasiAccess);
+      if (dashPompanisasiBox) dashPompanisasiBox.classList.toggle("hidden", !isPompanisasiAccess);
+      if (navPompa) navPompa.classList.toggle("hidden", !isPompanisasiAccess);
+      if (cctvGuest) cctvGuest.classList.toggle("hidden", !!userObj);
+      if (cctvMember) cctvMember.classList.toggle("hidden", !userObj);
+
+      sinkronkanPanelBannerKetua(userObj);
+    }
+
+    btnLoginModal.addEventListener("click", () => {
+      loginMsg.textContent = "";
+      modalLogin.classList.add("open");
+    });
+
+    btnCloseModal.addEventListener("click", () => modalLogin.classList.remove("open"));
+
+    formLogin.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const role = document.getElementById("loginRole").value;
+      const pass = document.getElementById("loginPass").value.trim();
+      const akun = AKUN[role];
+
+      if (akun && akun.pass === pass) {
+        const userSession = { role, user: akun.user, nama: akun.nama };
+        localStorage.setItem("ert53_user", JSON.stringify(userSession));
+        updateAuthUI(userSession);
+        formLogin.reset();
+        modalLogin.classList.remove("open");
+      } else {
+        loginMsg.textContent = "PIN / Password salah. Silakan coba lagi.";
+      }
+    });
+
+    btnLogout.addEventListener("click", () => {
+      localStorage.removeItem("ert53_user");
+      updateAuthUI(null);
+    });
+
+    // Muat sesi login tersimpan saat halaman dibuka
+    try {
+      const savedUser = JSON.parse(localStorage.getItem("ert53_user"));
+      updateAuthUI(savedUser);
+    } catch (_) {
+      updateAuthUI(null);
+    }
+
+    // === 1. DATA BANNER PENGUMUMAN ===
+    async function muatBanner() {
+      if (!supabaseClient) return;
+      const { data, error } = await supabaseClient
+        .from("banner_info")
+        .select("*")
+        .order("id", { ascending: false })
+        .limit(1);
+
+      if (!error && data && data.length > 0) {
+        const teks = data[0].teks || data[0].pesan || data[0].isi || "Selamat datang di Layanan Digital RT 53.";
+        const el = document.getElementById("bannerRunningText");
+        if (el) el.textContent = teks;
       }
     }
-  }
 
-  if (btnSimpanBanner) {
-    btnSimpanBanner.onclick = async function () {
-      if (!supabaseClient) return alert("Koneksi Supabase belum siap.");
-      const teksBaru = inputBannerInfo ? inputBannerInfo.value.trim() : "";
-      if (!teksBaru) return alert("Isi pengumuman tidak boleh kosong.");
+    const formBannerKetua = document.getElementById("formBannerKetua");
+    if (formBannerKetua) {
+      formBannerKetua.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!supabaseClient) return;
+        const teksBaru = document.getElementById("inputBannerText").value.trim();
+        if (!teksBaru) return;
 
-      btnSimpanBanner.disabled = true;
-      const teksTombolAwal = btnSimpanBanner.textContent;
-      btnSimpanBanner.textContent = "Menyimpan...";
+        const { error } = await supabaseClient.from("banner_info").insert([{ teks: teksBaru }]);
+        if (error) {
+          alert("Gagal memperbarui pengumuman: " + error.message);
+        } else {
+          formBannerKetua.reset();
+          muatBanner();
+        }
+      });
+    }
 
-      const { error } = await supabaseClient
-        .from("pengumuman")
-        .upsert(
-          {
-            id: 1,
-            isi: teksBaru,
-            updated_at: new Date().toISOString()
-          },
-          { onConflict: "id" }
-        );
-
-      btnSimpanBanner.disabled = false;
-      btnSimpanBanner.textContent = teksTombolAwal;
+    // === 2. DATA SURAT ===
+    async function muatSurat() {
+      const listSurat = document.getElementById("listSurat");
+      if (!supabaseClient) {
+        if (listSurat) listSurat.textContent = "Database belum terhubung.";
+        return;
+      }
+      const { data, error } = await supabaseClient
+        .from("surat")
+        .select("*")
+        .order("id", { ascending: false });
 
       if (error) {
-        return alert("Gagal menyimpan pengumuman: " + error.message);
+        if (listSurat) listSurat.textContent = "Gagal memuat surat: " + error.message;
+        return;
       }
-
-      teksBannerInfo.textContent = teksBaru;
-      alert("Pengumuman running text berhasil disimpan dan disinkronkan.");
-    };
-  }
-
-  // 4. Muat Semua Data (Warga, Surat, Kas)
-  async function muatSemuaData() {
-    if (!supabaseClient) return;
-    const [resWarga, resSurat, resKas] = await Promise.all([
-      supabaseClient.from("warga").select("*"),
-      supabaseClient.from("surat").select("*"),
-      supabaseClient.from("kas").select("*")
-    ]);
-
-    if (resWarga.error || resSurat.error || resKas.error) {
-      const err = resWarga.error || resSurat.error || resKas.error;
-      console.error("Error memuat Supabase:", err);
-      dbStatus.textContent = "❌ Gagal memuat data (" + err.message + ")";
-      return;
+      if (!data || data.length === 0) {
+        if (listSurat) listSurat.textContent = "Belum ada permohonan surat.";
+        return;
+      }
+      if (listSurat) {
+        listSurat.innerHTML = data.map(item => `
+          <div class="list-item">
+            <div>
+              <strong>${escapeHtml(item.nama || item.pemohon || "-")}</strong><br/>
+              <span style="font-size:0.8rem;color:#64748b;">${escapeHtml(item.jenis || item.keperluan || "-")}</span>
+            </div>
+            <span style="font-size:0.75rem;background:#fef3c7;color:#92400e;padding:3px 8px;border-radius:6px;font-weight:600;">
+              ${escapeHtml(item.status || "Diproses")}
+            </span>
+          </div>
+        `).join("");
+      }
     }
 
-    dbStatus.textContent = "🟢 Terhubung Realtime (Supabase)";
-    const warga = urutkanTerbaru(resWarga.data);
-    const surat = urutkanTerbaru(resSurat.data);
-    const kas = urutkanTerbaru(resKas.data);
+    const formSurat = document.getElementById("formSurat");
+    if (formSurat) {
+      formSurat.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!supabaseClient) return;
+        const nama = document.getElementById("suratNama").value.trim();
+        const jenis = document.getElementById("suratJenis").value.trim();
 
-    document.getElementById("statWarga").textContent = warga.length;
-    document.getElementById("statSurat").textContent = surat.length;
+        const { error } = await supabaseClient.from("surat").insert([{ nama, jenis, status: "Menunggu" }]);
+        if (error) {
+          alert("Gagal mengirim surat: " + error.message);
+        } else {
+          formSurat.reset();
+          muatSurat();
+        }
+      });
+    }
 
-    let saldo = 0;
-    kas.forEach(k => {
-      const saldo = masuk - keluar;
-  if (totalMasukPompa) totalMasukPompa.textContent = formatRupiah(masuk);
-  if (totalKeluarPompa) totalKeluarPompa.textContent = formatRupiah(keluar);
-  if (saldoAkhirPompanisasi) saldoAkhirPompanisasi.textContent = formatRupiah(saldo);
+    // === 3. DATA WARGA ===
+    async function muatWarga() {
+      const listWarga = document.getElementById("listWarga");
+      const dashTotalWarga = document.getElementById("dashTotalWarga");
+      if (!supabaseClient) {
+        if (listWarga) listWarga.textContent = "Database belum terhubung.";
+        return;
+      }
+      const { data, error } = await supabaseClient
+        .from("warga")
+        .select("*")
+        .order("id", { ascending: false });
 
-  // Update ringkasan saldo di Tab Beranda (Dashboard)
-  const dashSaldoPompa = document.getElementById("dashSaldoPompa");
-  const dashMasukPompa = document.getElementById("dashMasukPompa");
-  const dashKeluarPompa = document.getElementById("dashKeluarPompa");
-  if (dashSaldoPompa) dashSaldoPompa.textContent = formatRupiah(saldo);
-  if (dashMasukPompa) dashMasukPompa.textContent = formatRupiah(masuk);
-  if (dashKeluarPompa) dashKeluarPompa.textContent = formatRupiah(keluar);
-      const nilai = Number(k.nominal) || 0;
-      saldo += k.jenis === "masuk" ? nilai : -nilai;
-    });
-    document.getElementById("statKas").textContent = "Rp " + saldo.toLocaleString("id-ID");
+      if (error) {
+        if (listWarga) listWarga.textContent = "Gagal memuat warga: " + error.message;
+        return;
+      }
+      const daftar = data || [];
+      if (dashTotalWarga) dashTotalWarga.textContent = `${daftar.length} KK / Warga`;
 
-    document.getElementById("listWarga").innerHTML = warga.length
-      ? warga.map(w => `
+      if (daftar.length === 0) {
+        if (listWarga) listWarga.textContent = "Belum ada data warga.";
+        return;
+      }
+      if (listWarga) {
+        listWarga.innerHTML = daftar.map(w => `
           <div class="list-item">
-            <div>
-              <strong>${escapeHtml(w.nama)}</strong>
-              <div class="list-meta">Blok / No. Rumah: ${escapeHtml(w.blok)}</div>
-            </div>
-            <span class="badge">Terdaftar</span>
+            <strong>${escapeHtml(w.nama || "-")}</strong>
+            <span style="color:#64748b;font-size:0.82rem;">${escapeHtml(w.alamat || w.blok || "-")}</span>
           </div>
-        `).join("")
-      : "Belum ada data warga.";
+        `).join("");
+      }
+    }
 
-    document.getElementById("listSurat").innerHTML = surat.length
-      ? surat.map(s => `
-          <div class="list-item">
-            <div>
-              <strong>${escapeHtml(s.nama)}</strong> — ${escapeHtml(s.jenis)}
-              <div class="list-meta">${escapeHtml(s.ket)}</div>
-            </div>
-            <span class="badge">${escapeHtml(s.status || "Diajukan")}</span>
-          </div>
-        `).join("")
-      : "Belum ada pengajuan surat.";
+    const formWarga = document.getElementById("formWarga");
+    if (formWarga) {
+      formWarga.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!supabaseClient) return;
+        const nama = document.getElementById("wargaNama").value.trim();
+        const alamat = document.getElementById("wargaAlamat").value.trim();
 
-    document.getElementById("listKas").innerHTML = kas.length
-      ? kas.map(k => {
+        const { error } = await supabaseClient.from("warga").insert([{ nama, alamat }]);
+        if (error) {
+          alert("Gagal menambah warga: " + error.message);
+        } else {
+          formWarga.reset();
+          muatWarga();
+        }
+      });
+    }
+
+    // === 4. DATA KAS UTAMA RT ===
+    async function muatKas() {
+      const listKas = document.getElementById("listKas");
+      const dashSaldoKas = document.getElementById("dashSaldoKas");
+      if (!supabaseClient) {
+        if (listKas) listKas.textContent = "Database belum terhubung.";
+        return;
+      }
+      const { data, error } = await supabaseClient
+        .from("kas")
+        .select("*")
+        .order("id", { ascending: false });
+
+      if (error) {
+        if (listKas) listKas.textContent = "Gagal memuat kas: " + error.message;
+        return;
+      }
+      const daftar = data || [];
+      let saldo = 0;
+      daftar.forEach(item => {
+        const nom = Number(item.nominal || 0);
+        if (item.jenis === "masuk") saldo += nom;
+        else saldo -= nom;
+      });
+      if (dashSaldoKas) dashSaldoKas.textContent = formatRupiah(saldo);
+
+      if (daftar.length === 0) {
+        if (listKas) listKas.textContent = "Belum ada catatan transaksi kas RT.";
+        return;
+      }
+      if (listKas) {
+        listKas.innerHTML = daftar.map(k => {
           const isMasuk = k.jenis === "masuk";
-          const nilai = Number(k.nominal) || 0;
-          const infoTanggal = k.tanggal ? ` • ${escapeHtml(k.tanggal)}` : "";
           return `
             <div class="list-item">
               <div>
-                <span>${escapeHtml(k.ket)}</span>
-                <div class="list-meta">${isMasuk ? "Pemasukan" : "Pengeluaran"}${infoTanggal}</div>
+                <strong>${escapeHtml(k.keterangan || "-")}</strong><br/>
+                <span style="font-size:0.75rem;color:#64748b;">${escapeHtml(k.tanggal || "")}</span>
               </div>
-              <strong style="color:${isMasuk ? "#16a34a" : "#dc2626"};white-space:nowrap;">
-                ${isMasuk ? "+" : "-"} Rp ${nilai.toLocaleString("id-ID")}
-              </strong>
+              <span style="font-weight:700;color:${isMasuk ? "#16a34a" : "#dc2626"};">
+                ${isMasuk ? "+" : "-"} ${formatRupiah(k.nominal)}
+              </span>
             </div>
           `;
-        }).join("")
-      : "Belum ada catatan kas.";
-  }
+        }).join("");
+      }
+    }
 
-  // 5. Simpan Data Warga
-  document.getElementById("formWarga").onsubmit = async function (e) {
-    e.preventDefault();
-    if (!supabaseClient) return alert("Koneksi Supabase belum siap.");
-    const btn = document.getElementById("btnSubmitWarga");
-    btn.disabled = true;
-    const { error } = await supabaseClient.from("warga").insert([{
-      nama: document.getElementById("wargaNama").value.trim(),
-      blok: document.getElementById("wargaBlok").value.trim()
-    }]);
-    btn.disabled = false;
-    if (error) return alert("Gagal menyimpan data warga: " + error.message);
-    this.reset();
-    await muatSemuaData();
-  };
+    const formKas = document.getElementById("formKas");
+    if (formKas) {
+      formKas.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!supabaseClient) return;
+        const payload = {
+          tanggal: getTanggalHariIni(),
+          jenis: document.getElementById("kasJenis").value,
+          keterangan: document.getElementById("kasKet").value.trim(),
+          nominal: Number(document.getElementById("kasNominal").value)
+        };
+        const { error } = await supabaseClient.from("kas").insert([payload]);
+        if (error) {
+          alert("Gagal menyimpan transaksi kas: " + error.message);
+        } else {
+          formKas.reset();
+          muatKas();
+        }
+      });
+    }
 
-  // 6. Simpan Pengajuan Surat
-  document.getElementById("formSurat").onsubmit = async function (e) {
-    e.preventDefault();
-    if (!supabaseClient) return alert("Koneksi Supabase belum siap.");
-    const btn = document.getElementById("btnSubmitSurat");
-    btn.disabled = true;
-    const { error } = await supabaseClient.from("surat").insert([{
-      nama: document.getElementById("suratNama").value.trim(),
-      jenis: document.getElementById("suratJenis").value,
-      ket: document.getElementById("suratKet").value.trim(),
-      status: "Diajukan"
-    }]);
-    btn.disabled = false;
-    if (error) return alert("Gagal mengajukan surat: " + error.message);
-    this.reset();
-    await muatSemuaData();
-  };
+    // === 5. DATA KAS POMPANISASI (TAMBAH, EDIT, HAPUS, & REALTIME) ===
+    let dataKasPompaCache = [];
+    let editIdKasPompa = null;
 
-  // 7. Simpan Transaksi Kas RT
-  document.getElementById("formKas").onsubmit = async function (e) {
-    e.preventDefault();
-    if (!supabaseClient) return alert("Koneksi Supabase belum siap.");
-    const nominal = Number(document.getElementById("kasNominal").value);
-    if (!nominal || nominal <= 0) return alert("Nominal harus lebih dari 0.");
-    const btn = document.getElementById("btnSubmitKas");
-    btn.disabled = true;
-    const { error } = await supabaseClient.from("kas").insert([{
-      tanggal: getTanggalHariIni(),
-      jenis: document.getElementById("kasJenis").value,
-      ket: document.getElementById("kasKet").value.trim(),
-      nominal: nominal
-    }]);
-    btn.disabled = false;
-    if (error) return alert("Gagal mencatat kas: " + error.message);
-    this.reset();
-    await muatSemuaData();
-  };
+    const formKasPompa = document.getElementById("formKasPompa");
+    const tabelKasPompa = document.getElementById("tabelKasPompa");
+    const saldoAkhirPompanisasi = document.getElementById("saldoAkhirPompanisasi");
+    const totalMasukPompa = document.getElementById("totalMasukPompa");
+    const totalKeluarPompa = document.getElementById("totalKeluarPompa");
+    const tglPompaInput = document.getElementById("tglPompa");
 
- // 8. Sinkronisasi Realtime Semua Tabel
-  if (supabaseClient) {
-    muatSemuaData();
-    muatPengumumanBanner();
-    supabaseClient
-      .channel("rt53-realtime")
-      .on("postgres_changes", { event: "*", schema: "public", table: "warga" }, muatSemuaData)
-      .on("postgres_changes", { event: "*", schema: "public", table: "surat" }, muatSemuaData)
-      .on("postgres_changes", { event: "*", schema: "public", table: "kas" }, muatSemuaData)
-      .on("postgres_changes", { event: "*", schema: "public", table: "pengumuman" }, muatPengumumanBanner)
-      .subscribe();
-  }
-</script>
+    if (tglPompaInput) tglPompaInput.value = getTanggalHariIni();
+
+    async function muatKasPompanisasi() {
+      if (!supabaseClient) return;
+      const { data, error } = await supabaseClient
+        .from("kas_pompanisasi")
+        .select("*")
+        .order("tanggal", { ascending: false })
+        .order("id", { ascending: false });
+
+      if (error) {
+        if (tabelKasPompa) {
+          tabelKasPompa.innerHTML = `<tr><td colspan="4" style="padding:8px;color:#dc2626;">Gagal memuat data: ${escapeHtml(error.message)}</td></tr>`;
+        }
+        return;
+      }
+
+      dataKasPompaCache = data || [];
+      let masuk = 0;
+      let keluar = 0;
+
+      dataKasPompaCache.forEach(item => {
+        const nom = Number(item.nominal || 0);
+        if (item.jenis === "masuk") masuk += nom;
+        else if (item.jenis === "keluar") keluar += nom;
+      });
+
+      const saldo = masuk - keluar;
+
+      // Update di Tab Kas
+      if (totalMasukPompa) totalMasukPompa.textContent = formatRupiah(masuk);
+      if (totalKeluarPompa) totalKeluarPompa.textContent = formatRupiah(keluar);
+      if (saldoAkhirPompanisasi) saldoAkhirPompanisasi.textContent = formatRupiah(saldo);
+
+      // Update di Kartu Beranda
+      const dashSaldoPompa = document.getElementById("dashSaldoPompa");
+      const dashMasukPompa = document.getElementById("dashMasukPompa");
+      const dashKeluarPompa = document.getElementById("dashKeluarPompa");
+      if (dashSaldoPompa) dashSaldoPompa.textContent = formatRupiah(saldo);
+      if (dashMasukPompa) dashMasukPompa.textContent = formatRupiah(masuk);
+      if (dashKeluarPompa) dashKeluarPompa.textContent = formatRupiah(keluar);
+
+      if (!tabelKasPompa) return;
+      if (dataKasPompaCache.length === 0) {
+        tabelKasPompa.innerHTML = `<tr><td colspan="4" style="padding: 8px; text-align: center;">Belum ada transaksi pompanisasi.</td></tr>`;
+        return;
+      }
+
+      tabelKasPompa.innerHTML = dataKasPompaCache.map(row => {
+        const isMasuk = row.jenis === "masuk";
+        const warna = isMasuk ? "#16a34a" : "#dc2626";
+        const tanda = isMasuk ? "+" : "-";
+        return `
+          <tr style="border-bottom: 1px solid #e2e8f0;">
+            <td style="padding: 8px;">${escapeHtml(row.tanggal)}</td>
+            <td style="padding: 8px;">${escapeHtml(row.keterangan)}</td>
+            <td style="padding: 8px; color: ${warna}; font-weight: 700;">${tanda} ${formatRupiah(row.nominal)}</td>
+            <td style="padding: 8px; white-space: nowrap;">
+              <button type="button" onclick="mulaiEditKasPompa(${row.id})" style="background: #f59e0b; color: white; border: none; border-radius: 4px; padding: 4px 8px; cursor: pointer; font-size: 11px; margin-right: 4px;">Edit</button>
+              <button type="button" onclick="hapusKasPompa(${row.id})" style="background: #ef4444; color: white; border: none; border-radius: 4px; padding: 4px 8px; cursor: pointer; font-size: 11px;">Hapus</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    window.mulaiEditKasPompa = function(id) {
+      const item = dataKasPompaCache.find(x => x.id === id);
+      if (!item || !formKasPompa) return;
+
+      editIdKasPompa = id;
+      document.getElementById("tglPompa").value = item.tanggal;
+      document.getElementById("ketPompa").value = item.keterangan;
+      document.getElementById("jenisPompa").value = item.jenis;
+      document.getElementById("nominalPompa").value = item.nominal;
+
+      const submitBtn = document.getElementById("btnSubmitPompa");
+      const batalBtn = document.getElementById("btnBatalEditPompa");
+      if (submitBtn) {
+        submitBtn.textContent = "💾 Simpan Perubahan";
+        submitBtn.style.background = "#d97706";
+      }
+      if (batalBtn) batalBtn.classList.remove("hidden");
+      formKasPompa.scrollIntoView({ behavior: "smooth", block: "center" });
+    };
+
+    window.resetFormKasPompa = function() {
+      if (!formKasPompa) return;
+      editIdKasPompa = null;
+      formKasPompa.reset();
+      if (tglPompaInput) tglPompaInput.value = getTanggalHariIni();
+
+      const submitBtn = document.getElementById("btnSubmitPompa");
+      const batalBtn = document.getElementById("btnBatalEditPompa");
+      if (submitBtn) {
+        submitBtn.textContent = "+ Simpan Transaksi Pompanisasi";
+        submitBtn.style.background = "#0284c7";
+      }
+      if (batalBtn) batalBtn.classList.add("hidden");
+    };
+
+    if (formKasPompa) {
+      formKasPompa.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!supabaseClient) return alert("Koneksi database belum siap.");
+
+        const payload = {
+          tanggal: document.getElementById("tglPompa").value,
+          keterangan: document.getElementById("ketPompa").value.trim(),
+          jenis: document.getElementById("jenisPompa").value,
+          nominal: Number(document.getElementById("nominalPompa").value)
+        };
+
+        let errorResult = null;
+        if (editIdKasPompa) {
+          const { error } = await supabaseClient
+            .from("kas_pompanisasi")
+            .update(payload)
+            .eq("id", editIdKasPompa);
+          errorResult = error;
+        } else {
+          const { error } = await supabaseClient
+            .from("kas_pompanisasi")
+            .insert([payload]);
+          errorResult = error;
+        }
+
+        if (errorResult) {
+          alert("Gagal menyimpan transaksi: " + errorResult.message);
+        } else {
+          resetFormKasPompa();
+          muatKasPompanisasi();
+        }
+      });
+    }
+
+    window.hapusKasPompa = async function(id) {
+      if (!confirm("Yakin ingin menghapus transaksi pompanisasi ini?")) return;
+      const { error } = await supabaseClient.from("kas_pompanisasi").delete().eq("id", id);
+      if (error) alert("Gagal menghapus: " + error.message);
+      else {
+        if (editIdKasPompa === id) resetFormKasPompa();
+        muatKasPompanisasi();
+      }
+    };
+
+    // === INISIALISASI & REALTIME SUBSCRIPTION ===
+    if (supabaseClient) {
+      muatBanner();
+      muatSurat();
+      muatWarga();
+      muatKas();
+      muatKasPompanisasi();
+
+      supabaseClient
+        .channel("ert53-realtime-all")
+        .on("postgres_changes", { event: "*", schema: "public", table: "banner_info" }, muatBanner)
+        .on("postgres_changes", { event: "*", schema: "public", table: "surat" }, muatSurat)
+        .on("postgres_changes", { event: "*", schema: "public", table: "warga" }, muatWarga)
+        .on("postgres_changes", { event: "*", schema: "public", table: "kas" }, muatKas)
+        .on("postgres_changes", { event: "*", schema: "public", table: "kas_pompanisasi" }, muatKasPompanisasi)
+        .subscribe();
+    }
+  </script>
 </body>
 </html>
