@@ -227,6 +227,22 @@
         <div class="card"><div class="card-title">Surat Masuk</div><div class="card-value" id="statSurat">0</div></div>
         <div class="card"><div class="card-title">CCTV Aktif</div><div class="card-value">2</div></div>
         <div class="card"><div class="card-title">Saldo Kas RT</div><div class="card-value" id="statKas">Rp 0</div></div>
+      <!-- KARTU RINGKASAN SALDO POMPANISASI DI BERANDA (Khusus Ketua RT & Admin Pompanisasi) -->
+<div id="dashPompanisasiBox" class="box hidden" style="border-left: 4px solid #0284c7; background: #f0f9ff;">
+  <div style="display: flex; justify-content: space-between; align-items: center;">
+    <div>
+      <div style="font-size: 12px; font-weight: 600; color: #0369a1;">💧 Saldo Kas Pompanisasi</div>
+      <div id="dashSaldoPompa" style="font-size: 20px; font-weight: 800; color: #0c4a6e; margin-top: 2px;">Rp 0</div>
+      <div style="font-size: 11px; color: #475569; margin-top: 2px;">
+        Masuk: <span id="dashMasukPompa" style="color: #16a34a; font-weight: 600;">Rp 0</span> • 
+        Keluar: <span id="dashKeluarPompa" style="color: #dc2626; font-weight: 600;">Rp 0</span>
+      </div>
+    </div>
+    <button type="button" onclick="document.querySelector('.nav-item[data-target=\'kas\']').click()" style="background: #0284c7; color: white; border: none; border-radius: 6px; padding: 6px 10px; font-size: 12px; cursor: pointer;">
+      Kelola →
+    </button>
+  </div>
+</div>
       </div>
       <div class="card">
   <h3>📢 Pengumuman Wilayah RT</h3>
@@ -649,6 +665,18 @@
 
     let saldo = 0;
     kas.forEach(k => {
+      const saldo = masuk - keluar;
+  if (totalMasukPompa) totalMasukPompa.textContent = formatRupiah(masuk);
+  if (totalKeluarPompa) totalKeluarPompa.textContent = formatRupiah(keluar);
+  if (saldoAkhirPompanisasi) saldoAkhirPompanisasi.textContent = formatRupiah(saldo);
+
+  // Update ringkasan saldo di Tab Beranda (Dashboard)
+  const dashSaldoPompa = document.getElementById("dashSaldoPompa");
+  const dashMasukPompa = document.getElementById("dashMasukPompa");
+  const dashKeluarPompa = document.getElementById("dashKeluarPompa");
+  if (dashSaldoPompa) dashSaldoPompa.textContent = formatRupiah(saldo);
+  if (dashMasukPompa) dashMasukPompa.textContent = formatRupiah(masuk);
+  if (dashKeluarPompa) dashKeluarPompa.textContent = formatRupiah(keluar);
       const nilai = Number(k.nominal) || 0;
       saldo += k.jenis === "masuk" ? nilai : -nilai;
     });
