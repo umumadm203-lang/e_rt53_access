@@ -498,18 +498,14 @@
     <section id="page-warga" class="page-section">
       <div id="adminWargaBox" class="box hidden">
         <h3>➕ Tambah Data Warga</h3>
-        <form id="formWarga" class="form-grid form-grid-3" onsubmit="tambahWarga(event)">
+        <form id="formWarga" class="form-grid form-grid-2" onsubmit="tambahWarga(event)">
           <div>
             <label for="wargaNama">Nama Lengkap</label>
             <input type="text" id="wargaNama" required placeholder="Contoh: Budi Santoso" />
           </div>
           <div>
-            <label for="wargaNoRumah">No. Rumah / Blok</label>
-            <input type="text" id="wargaNoRumah" required placeholder="Contoh: Blok A-12" />
-          </div>
-          <div>
-            <label for="wargaHp">No. HP / WhatsApp</label>
-            <input type="text" id="wargaHp" placeholder="0812xxxxxxxx" />
+            <label for="wargaBlok">Blok / No. Rumah</label>
+            <input type="text" id="wargaBlok" required placeholder="Contoh: Blok A-12" />
           </div>
           <div style="grid-column: 1 / -1;">
             <button type="submit" class="btn">Simpan Warga</button>
@@ -519,7 +515,7 @@
 
       <div class="box">
         <h3>👥 Daftar Warga RT 53</h3>
-        <input type="text" id="cariWarga" placeholder="Cari nama atau nomor rumah..." oninput="renderDaftarWarga()" style="margin-bottom: 10px;" />
+        <input type="text" id="cariWarga" placeholder="Cari nama atau blok..." oninput="renderDaftarWarga()" style="margin-bottom: 10px;" />
         <div id="daftarWarga">Memuat data warga...</div>
       </div>
     </section>
@@ -530,8 +526,8 @@
         <h3>✉️ Ajukan Permohonan Surat</h3>
         <form id="formSurat" class="form-grid form-grid-2" onsubmit="tambahSurat(event)">
           <div>
-            <label for="suratPemohon">Nama Pemohon</label>
-            <input type="text" id="suratPemohon" required placeholder="Nama lengkap warga" />
+            <label for="suratNama">Nama Pemohon</label>
+            <input type="text" id="suratNama" required placeholder="Nama lengkap warga" />
           </div>
           <div>
             <label for="suratJenis">Jenis Surat</label>
@@ -543,8 +539,8 @@
             </select>
           </div>
           <div style="grid-column: 1 / -1;">
-            <label for="suratKeperluan">Keperluan / Keterangan</label>
-            <input type="text" id="suratKeperluan" required placeholder="Tuliskan keperluan surat..." />
+            <label for="suratKet">Keperluan / Keterangan</label>
+            <input type="text" id="suratKet" required placeholder="Tuliskan keperluan surat..." />
           </div>
           <div style="grid-column: 1 / -1;">
             <button type="submit" class="btn">Kirim Permohonan</button>
@@ -577,7 +573,11 @@
 
       <div id="adminKasBox" class="box hidden">
         <h3>💰 Catat Transaksi Kas Utama RT</h3>
-        <form id="formKas" class="form-grid form-grid-3" onsubmit="tambahKas(event)">
+        <form id="formKas" class="form-grid form-grid-2" onsubmit="tambahKas(event)">
+          <div>
+            <label for="kasTanggal">Tanggal</label>
+            <input type="date" id="kasTanggal" required />
+          </div>
           <div>
             <label for="kasJenis">Jenis Transaksi</label>
             <select id="kasJenis">
@@ -590,8 +590,8 @@
             <input type="number" id="kasNominal" min="1" required placeholder="50000" />
           </div>
           <div>
-            <label for="kasKeterangan">Keterangan</label>
-            <input type="text" id="kasKeterangan" required placeholder="Iuran bulanan / kebersihan" />
+            <label for="kasKet">Keterangan</label>
+            <input type="text" id="kasKet" required placeholder="Iuran bulanan / kebersihan" />
           </div>
           <div style="grid-column: 1 / -1;">
             <button type="submit" class="btn">Simpan Transaksi Kas</button>
@@ -625,7 +625,11 @@
 
         <div class="box" style="border-top-color: var(--accent-blue);">
           <h3>💧 Catat Transaksi Kas Pompanisasi</h3>
-          <form id="formPompa" class="form-grid form-grid-3" onsubmit="tambahKasPompanisasi(event)">
+          <form id="formPompa" class="form-grid form-grid-2" onsubmit="tambahKasPompanisasi(event)">
+            <div>
+              <label for="pompaTanggal">Tanggal</label>
+              <input type="date" id="pompaTanggal" required />
+            </div>
             <div>
               <label for="pompaJenis">Jenis Transaksi</label>
               <select id="pompaJenis">
@@ -746,7 +750,6 @@
 
   <script>
     // === KONFIGURASI SUPABASE ===
-    // Ganti SUPABASE_URL dan SUPABASE_ANON_KEY sesuai proyek Supabase Anda jika belum terisi
     const SUPABASE_URL = window.SUPABASE_URL || "https://YOUR-PROJECT-ID.supabase.co";
     const SUPABASE_ANON_KEY = window.SUPABASE_ANON_KEY || "YOUR-ANON-KEY";
 
@@ -756,6 +759,7 @@
     }
 
     let currentUser = null;
+    let activeBannerId = null;
     let dataWargaCache = [];
     let dataSuratCache = [];
 
@@ -777,6 +781,21 @@
 
     function formatRupiah(angka) {
       return "Rp " + Number(angka || 0).toLocaleString("id-ID");
+    }
+
+    function formatTanggalIndo(tglStr) {
+      if (!tglStr) return "Tercatat";
+      const d = new Date(tglStr);
+      if (Number.isNaN(d.getTime())) return String(tglStr);
+      return d.toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" });
+    }
+
+    function setDefaultTanggalInputs() {
+      const today = new Date().toISOString().split("T")[0];
+      const kasTgl = document.getElementById("kasTanggal");
+      const pompaTgl = document.getElementById("pompaTanggal");
+      if (kasTgl && !kasTgl.value) kasTgl.value = today;
+      if (pompaTgl && !pompaTgl.value) pompaTgl.value = today;
     }
 
     function tampilToast(pesan) {
@@ -948,6 +967,8 @@
       if (cctvMember) cctvMember.classList.toggle("hidden", !userObj);
 
       sinkronkanPanelBannerKetua(userObj);
+      renderDaftarWarga();
+      renderDaftarSurat();
     }
 
     function bukaModalLogin() {
@@ -985,20 +1006,27 @@
       tampilToast("Anda telah keluar");
     }
 
-    // === BANNER PENGUMUMAN (banner_info) ===
+    // === BANNER PENGUMUMAN (banner_info: id, teks/isi, updated_at) ===
     async function muatBannerInfo() {
       const displayEl = document.getElementById("runningTextDisplay");
+      const inputEl = document.getElementById("inputBannerText");
       if (!supabaseClient) return;
 
       const { data, error } = await supabaseClient
         .from("banner_info")
         .select("*")
-        .order("id", { ascending: false })
+        .order("id", { ascending: true })
         .limit(1);
 
-      if (!error && data && data.length > 0 && displayEl) {
-        const teks = data[0].teks || data[0].isi || data[0].pesan;
-        if (teks) displayEl.textContent = teks;
+      if (!error && Array.isArray(data) && data.length > 0) {
+        activeBannerId = data[0].id ?? null;
+        const teks = data[0].teks ?? data[0].isi ?? "";
+        if (teks && displayEl) {
+          displayEl.textContent = teks;
+        }
+        if (currentUser && currentUser.role === "ketua" && inputEl && teks) {
+          inputEl.value = teks;
+        }
       }
     }
 
@@ -1018,16 +1046,29 @@
       if (displayEl) displayEl.textContent = teksBaru;
 
       if (supabaseClient) {
-        const { error } = await supabaseClient.from("banner_info").insert([{ teks: teksBaru }]);
-        if (error) {
-          tampilToast("Gagal menyimpan ke Supabase: " + error.message);
+        const nowIso = new Date().toISOString();
+        let res;
+        if (activeBannerId !== null && activeBannerId !== undefined) {
+          res = await supabaseClient
+            .from("banner_info")
+            .update({ teks: teksBaru, isi: teksBaru, updated_at: nowIso })
+            .eq("id", activeBannerId);
+        } else {
+          res = await supabaseClient
+            .from("banner_info")
+            .insert([{ teks: teksBaru, isi: teksBaru, updated_at: nowIso }]);
+        }
+
+        if (res.error) {
+          tampilToast("Gagal menyimpan ke Supabase: " + res.error.message);
           return;
         }
+        await muatBannerInfo();
       }
       tampilToast("Running text berhasil diperbarui.");
     }
 
-    // === WARGA ===
+    // === WARGA (warga: id, nama, blok, created_at) ===
     function renderDaftarWarga() {
       const container = document.getElementById("daftarWarga");
       const keyword = (document.getElementById("cariWarga")?.value || "").toLowerCase();
@@ -1035,7 +1076,7 @@
 
       const filtered = dataWargaCache.filter((w) =>
         (w.nama || "").toLowerCase().includes(keyword) ||
-        (w.no_rumah || "").toLowerCase().includes(keyword)
+        (w.blok || "").toLowerCase().includes(keyword)
       );
 
       if (!container) return;
@@ -1048,7 +1089,7 @@
         <div class="list-item">
           <div>
             <div class="item-title">${w.nama || "-"}</div>
-            <div class="item-sub">Rumah: ${w.no_rumah || "-"} ${w.no_hp ? "• HP: " + w.no_hp : ""}</div>
+            <div class="item-sub">Blok: ${w.blok || "-"}</div>
           </div>
           ${isPengurus && w.id ? `<button type="button" class="btn btn-sm btn-danger" onclick="hapusWarga(${w.id})">Hapus</button>` : ""}
         </div>
@@ -1057,7 +1098,10 @@
 
     async function muatWarga() {
       if (supabaseClient) {
-        const { data, error } = await supabaseClient.from("warga").select("*").order("id", { ascending: false });
+        const { data, error } = await supabaseClient
+          .from("warga")
+          .select("id, nama, blok, created_at")
+          .order("id", { ascending: false });
         if (!error && Array.isArray(data)) {
           dataWargaCache = data;
         }
@@ -1072,19 +1116,18 @@
     async function tambahWarga(e) {
       e.preventDefault();
       const nama = document.getElementById("wargaNama").value.trim();
-      const no_rumah = document.getElementById("wargaNoRumah").value.trim();
-      const no_hp = document.getElementById("wargaHp").value.trim();
-      if (!nama || !no_rumah) return;
+      const blok = document.getElementById("wargaBlok").value.trim();
+      if (!nama || !blok) return;
 
       if (supabaseClient) {
-        const { error } = await supabaseClient.from("warga").insert([{ nama, no_rumah, no_hp }]);
+        const { error } = await supabaseClient.from("warga").insert([{ nama, blok }]);
         if (error) {
           tampilToast("Gagal menyimpan warga: " + error.message);
           return;
         }
         await muatWarga();
       } else {
-        dataWargaCache.unshift({ id: Date.now(), nama, no_rumah, no_hp });
+        dataWargaCache.unshift({ id: Date.now(), nama, blok, created_at: new Date().toISOString() });
         rekapBeranda.totalWarga = dataWargaCache.length;
         document.getElementById("dashTotalWarga").textContent = String(rekapBeranda.totalWarga);
         renderDaftarWarga();
@@ -1110,7 +1153,7 @@
       tampilToast("Data warga dihapus.");
     }
 
-    // === SURAT ===
+    // === SURAT (surat: id, nama, jenis, ket, status, created_at) ===
     function renderDaftarSurat() {
       const container = document.getElementById("daftarSurat");
       const isPengurus = Boolean(currentUser && ["ketua", "sekretaris", "bendahara"].includes(currentUser.role));
@@ -1127,8 +1170,8 @@
         return `
           <div class="list-item">
             <div>
-              <div class="item-title">${s.jenis_surat || "Surat"} — ${s.pemohon || "-"}</div>
-              <div class="item-sub">${s.keperluan || "-"}</div>
+              <div class="item-title">${s.jenis || "Surat"} — ${s.nama || "-"}</div>
+              <div class="item-sub">${s.ket || "-"}</div>
             </div>
             <div style="display: flex; align-items: center; gap: 6px;">
               <span class="badge ${isDone ? "badge-done" : "badge-pending"}">${status}</span>
@@ -1141,7 +1184,10 @@
 
     async function muatSurat() {
       if (supabaseClient) {
-        const { data, error } = await supabaseClient.from("surat").select("*").order("id", { ascending: false });
+        const { data, error } = await supabaseClient
+          .from("surat")
+          .select("id, nama, jenis, ket, status, created_at")
+          .order("id", { ascending: false });
         if (!error && Array.isArray(data)) {
           dataSuratCache = data;
         }
@@ -1170,16 +1216,16 @@
 
     async function tambahSurat(e) {
       e.preventDefault();
-      const pemohon = document.getElementById("suratPemohon").value.trim();
-      const jenis_surat = document.getElementById("suratJenis").value;
-      const keperluan = document.getElementById("suratKeperluan").value.trim();
-      if (!pemohon || !keperluan) return;
+      const nama = document.getElementById("suratNama").value.trim();
+      const jenis = document.getElementById("suratJenis").value;
+      const ket = document.getElementById("suratKet").value.trim();
+      if (!nama || !ket) return;
 
       if (supabaseClient) {
         const { error } = await supabaseClient.from("surat").insert([{
-          pemohon,
-          jenis_surat,
-          keperluan,
+          nama,
+          jenis,
+          ket,
           status: "Menunggu"
         }]);
         if (error) {
@@ -1188,7 +1234,14 @@
         }
         await muatSurat();
       } else {
-        dataSuratCache.unshift({ id: Date.now(), pemohon, jenis_surat, keperluan, status: "Menunggu" });
+        dataSuratCache.unshift({
+          id: Date.now(),
+          nama,
+          jenis,
+          ket,
+          status: "Menunggu",
+          created_at: new Date().toISOString()
+        });
         await muatSurat();
       }
 
@@ -1207,11 +1260,15 @@
       tampilToast("Surat ditandai Selesai.");
     }
 
-    // === KAS UTAMA RT ===
+    // === KAS UTAMA RT (kas: id, tanggal, jenis, ket, nominal, created_at) ===
     async function muatKas() {
       let rows = [];
       if (supabaseClient) {
-        const { data, error } = await supabaseClient.from("kas").select("*").order("id", { ascending: false });
+        const { data, error } = await supabaseClient
+          .from("kas")
+          .select("id, tanggal, jenis, ket, nominal, created_at")
+          .order("tanggal", { ascending: false })
+          .order("id", { ascending: false });
         if (!error && Array.isArray(data)) {
           rows = data;
         }
@@ -1245,8 +1302,8 @@
             return `
               <div class="list-item">
                 <div>
-                  <div class="item-title">${r.keterangan || "Transaksi Kas"}</div>
-                  <div class="item-sub">${r.created_at ? new Date(r.created_at).toLocaleDateString("id-ID") : "Tercatat"}</div>
+                  <div class="item-title">${r.ket || "Transaksi Kas"}</div>
+                  <div class="item-sub">${formatTanggalIndo(r.tanggal || r.created_at)}</div>
                 </div>
                 <div style="text-align: right;">
                   <div style="font-weight: 700; color: ${isMasuk ? "var(--success)" : "var(--danger)"};">
@@ -1265,28 +1322,34 @@
 
     async function tambahKas(e) {
       e.preventDefault();
+      const tanggal = document.getElementById("kasTanggal").value;
       const jenis = document.getElementById("kasJenis").value;
       const nominal = Number(document.getElementById("kasNominal").value || 0);
-      const keterangan = document.getElementById("kasKeterangan").value.trim();
-      if (!nominal || !keterangan) return;
+      const ket = document.getElementById("kasKet").value.trim();
+      if (!tanggal || !nominal || !ket) return;
 
       if (supabaseClient) {
-        const { error } = await supabaseClient.from("kas").insert([{ jenis, nominal, keterangan }]);
+        const { error } = await supabaseClient.from("kas").insert([{ tanggal, jenis, nominal, ket }]);
         if (error) {
           tampilToast("Gagal menyimpan kas: " + error.message);
           return;
         }
       }
       document.getElementById("formKas").reset();
+      setDefaultTanggalInputs();
       await muatKas();
       tampilToast("Transaksi kas utama tersimpan.");
     }
 
-    // === KAS POMPANISASI ===
+    // === KAS POMPANISASI (kas_pompanisasi: id, tanggal, keterangan, jenis, nominal, created_at) ===
     async function muatKasPompanisasi() {
       let rows = [];
       if (supabaseClient) {
-        const { data, error } = await supabaseClient.from("kas_pompanisasi").select("*").order("id", { ascending: false });
+        const { data, error } = await supabaseClient
+          .from("kas_pompanisasi")
+          .select("id, tanggal, keterangan, jenis, nominal, created_at")
+          .order("tanggal", { ascending: false })
+          .order("id", { ascending: false });
         if (!error && Array.isArray(data)) {
           rows = data;
         }
@@ -1325,7 +1388,7 @@
               <div class="list-item">
                 <div>
                   <div class="item-title">${r.keterangan || "Transaksi Pompanisasi"}</div>
-                  <div class="item-sub">${r.created_at ? new Date(r.created_at).toLocaleDateString("id-ID") : "Tercatat"}</div>
+                  <div class="item-sub">${formatTanggalIndo(r.tanggal || r.created_at)}</div>
                 </div>
                 <div style="text-align: right;">
                   <div style="font-weight: 700; color: ${isMasuk ? "var(--success)" : "var(--danger)"};">
@@ -1344,19 +1407,21 @@
 
     async function tambahKasPompanisasi(e) {
       e.preventDefault();
+      const tanggal = document.getElementById("pompaTanggal").value;
       const jenis = document.getElementById("pompaJenis").value;
       const nominal = Number(document.getElementById("pompaNominal").value || 0);
       const keterangan = document.getElementById("pompaKeterangan").value.trim();
-      if (!nominal || !keterangan) return;
+      if (!tanggal || !nominal || !keterangan) return;
 
       if (supabaseClient) {
-        const { error } = await supabaseClient.from("kas_pompanisasi").insert([{ jenis, nominal, keterangan }]);
+        const { error } = await supabaseClient.from("kas_pompanisasi").insert([{ tanggal, jenis, nominal, keterangan }]);
         if (error) {
           tampilToast("Gagal menyimpan kas pompanisasi: " + error.message);
           return;
         }
       }
       document.getElementById("formPompa").reset();
+      setDefaultTanggalInputs();
       await muatKasPompanisasi();
       tampilToast("Transaksi kas pompanisasi tersimpan.");
     }
@@ -1376,6 +1441,7 @@
 
     // === INISIALISASI ===
     (async function initApp() {
+      setDefaultTanggalInputs();
       try {
         const savedUser = localStorage.getItem("ert53_user");
         if (savedUser) currentUser = JSON.parse(savedUser);
