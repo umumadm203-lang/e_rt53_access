@@ -110,6 +110,39 @@ document.addEventListener('DOMContentLoaded', () => {
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
     body { background: #f8fafc; color: #1e293b; padding-bottom: 80px; }
     .hidden { display: none !important; }
+    async function ambilDataKeuanganSupabase() {
+  const [{ data: kasRows, error: errKas }, { data: pompaRows, error: errPompa }] =
+    await Promise.all([
+      supabaseClient.from('kas').select('*'),
+      supabaseClient.from('pompanisasi').select('*')
+    ]);
+
+  if (errKas || errPompa) {
+    console.error('Error ambil data keuangan:', errKas || errPompa);
+    return;
+  }
+
+  let saldoKasUtama = 0;
+  for (const r of (kasRows || [])) {
+    const nilai = Number(r.nominal ?? r.jumlah ?? 0) || 0;
+    const arah = String(r.jenis ?? r.tipe ?? '').toLowerCase();
+    saldoKasUtama += (arah.includes('keluar') || arah.includes('kurang')) ? -nilai : nilai;
+  }
+
+  let totalMasukPompa = 0;
+  let totalKeluarPompa = 0;
+  for (const p of (pompaRows || [])) {
+    const nilai = Number(p.nominal ?? p.jumlah ?? 0) || 0;
+    const arah = String(p.jenis ?? p.tipe ?? '').toLowerCase();
+    if (arah.includes('keluar') || arah.includes('kurang')) {
+      totalKeluarPompa += nilai;
+    } else {
+      totalMasukPompa += nilai;
+    }
+  }
+
+  syncBerandaKeuangan(saldoKasUtama, totalMasukPompa, totalKeluarPompa);
+}
 
     /* Header */
     header {
