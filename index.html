@@ -7,38 +7,182 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
+    /* Sesuaikan gaya CSS milikmu di sini */
+    .chart-wrapper {
+      position: relative;
+      height: 300px;
+      width: 100%;
+      max-width: 600px;
+    }
+  </style>
+</head>
+<body>
+  <!-- Kartu Statistik Beranda -->
+  <div id="statSaldoKasRT">Rp 0</div>
+  <div id="statSaldoPompanisasi">Rp 0</div>
+  <div id="statPompaMasuk">Rp 0</div>
+  <div id="statPompaKeluar">Rp 0</div>
+
+  <!-- Wadah Canvas Grafik Chart.js -->
+  <div class="chart-wrapper">
+    <canvas id="chartKeuanganBeranda"></canvas>
+  </div>
+
+  <script>
+    // 1. Inisialisasi Koneksi Supabase
+    // Ganti dengan URL dan Anon Key proyek Supabase milikmu
+    const SUPABASE_URL = 'https://ID_PROYEK_KAMU.supabase.co';
+    const SUPABASE_ANON_KEY = 'MASUKKAN_ANON_KEY_KAMU_DI_SINI';
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
     let berandaChartInstance = null;
-let rekapKeuanganBeranda = {
-  kasUtama: 0,
-  saldoPompa: 0,
-  masukPompa: 0,
-  keluarPompa: 0
-};
+    let rekapKeuanganBeranda = {
+      kasUtama: 0,
+      saldoPompa: 0,
+      masukPompa: 0,
+      keluarPompa: 0
+    };
 
-function formatRupiahBeranda(angka) {
-  return 'Rp ' + Number(angka || 0).toLocaleString('id-ID');
-}
+    function formatRupiahBeranda(angka) {
+      return 'Rp ' + Number(angka || 0).toLocaleString('id-ID');
+    }
 
-function syncBerandaKeuangan(saldoKasUtama, totalMasukPompa, totalKeluarPompa) {
-  const kasUtama = Number(saldoKasUtama) || 0;
-  const masukPompa = Number(totalMasukPompa) || 0;
-  const keluarPompa = Number(totalKeluarPompa) || 0;
-  const saldoPompa = masukPompa - keluarPompa;
+    // 2. Fungsi Render Grafik Chart.js
+    function renderGrafikBeranda(dataRekap) {
+      const canvas = document.getElementById('chartKeuanganBeranda');
+      if (!canvas) return;
 
-  rekapKeuanganBeranda = { kasUtama, saldoPompa, masukPompa, keluarPompa };
+      const ctx = canvas.getContext('2d');
 
-  const elKas = document.getElementById('statSaldoKasRT');
-  const elSaldoPompa = document.getElementById('statSaldoPompanisasi');
-  const elMasukPompa = document.getElementById('statPompaMasuk');
-  const elKeluarPompa = document.getElementById('statPompaKeluar');
+      // Hancurkan instance grafik lama sebelum membuat yang baru agar tidak menumpuk saat data diperbarui
+      if (berandaChartInstance) {
+        berandaChartInstance.destroy();
+      }
 
-  if (elKas) elKas.textContent = formatRupiahBeranda(kasUtama);
-  if (elSaldoPompa) elSaldoPompa.textContent = formatRupiahBeranda(saldoPompa);
-  if (elMasukPompa) elMasukPompa.textContent = formatRupiahBeranda(masukPompa);
-  if (elKeluarPompa) elKeluarPompa.textContent = formatRupiahBeranda(keluarPompa);
+      berandaChartInstance = new Chart(ctx, {
+        type: 'bar', // Bisa diubah ke 'doughnut' atau 'pie' jika ingin diagram lingkaran
+        data: {
+          labels: ['Kas Utama RT', 'Saldo Pompa', 'Pemasukan Pompa', 'Pengeluaran Pompa'],
+          datasets: [{
+            label: 'Nominal Keuangan (Rp)',
+            data: [
+              dataRekap.kasUtama,
+              dataRekap.saldoPompa,
+              dataRekap.masukPompa,
+              dataRekap.keluarPompa
+            ],
+            backgroundColor: [
+              'rgba(37, 99, 235, 0.75)',  // Biru - Kas Utama
+              'rgba(16, 185, 129, 0.75)', // Hijau - Saldo Pompa
+              'rgba(14, 165, 233, 0.75)', // Biru Muda - Pemasukan Pompa
+              'rgba(239, 68, 68, 0.75)'   // Merah - Pengeluaran Pompa
+            ],
+            borderColor: [
+              'rgb(37, 99, 235)',
+              'rgb(16, 185, 129)',
+              'rgb(14, 165, 233)',
+              'rgb(239, 68, 68)'
+            ],
+            borderWidth: 1,
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              display: false
+            },
+            tooltip: {
+              callbacks: {
+                label: function(context) {
+                  return formatRupiahBeranda(context.raw);
+                }
+              }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: {
+                callback: function(value) {
+                  return formatRupiahBeranda(value);
+                }
+              }
+            }
+          }
+        }
+      });
+    }
 
-  renderBerandaChart();
-}
+    // 3. Sinkronisasi Angka ke UI dan Pemicu Render Grafik
+    function syncBerandaKeuangan(saldoKasUtama, totalMasukPompa, totalKeluarPompa) {
+      const kasUtama = Number(saldoKasUtama) || 0;
+      const masukPompa = Number(totalMasukPompa) || 0;
+      const keluarPompa = Number(totalKeluarPompa) || 0;
+      const saldoPompa = masukPompa - keluarPompa;
+
+      rekapKeuanganBeranda = {
+        kasUtama,
+        saldoPompa,
+        masukPompa,
+        keluarPompa
+      };
+
+      const elKas = document.getElementById('statSaldoKasRT');
+      const elSaldoPompa = document.getElementById('statSaldoPompanisasi');
+      const elMasukPompa = document.getElementById('statPompaMasuk');
+      const elKeluarPompa = document.getElementById('statPompaKeluar');
+
+      if (elKas) elKas.textContent = formatRupiahBeranda(kasUtama);
+      if (elSaldoPompa) elSaldoPompa.textContent = formatRupiahBeranda(saldoPompa);
+      if (elMasukPompa) elMasukPompa.textContent = formatRupiahBeranda(masukPompa);
+      if (elKeluarPompa) elKeluarPompa.textContent = formatRupiahBeranda(keluarPompa);
+
+      // Perbarui grafik setiap kali data disinkronkan
+      renderGrafikBeranda(rekapKeuanganBeranda);
+    }
+
+    // 4. Contoh Mengambil Data dari Tabel Supabase
+    async function muatDataKeuanganDariSupabase() {
+      try {
+        // Contoh: misal kamu punya tabel 'transaksi_keuangan' dengan kolom 'kategori', 'jenis', dan 'nominal'
+        const { data, error } = await supabaseClient
+          .from('transaksi_keuangan')
+          .select('kategori, jenis, nominal');
+
+        if (error) throw error;
+
+        let saldoKasUtama = 0;
+        let totalMasukPompa = 0;
+        let totalKeluarPompa = 0;
+
+        (data || []).forEach((item) => {
+          const nominal = Number(item.nominal) || 0;
+          if (item.kategori === 'kas_rt') {
+            saldoKasUtama += item.jenis === 'masuk' ? nominal : -nominal;
+          } else if (item.kategori === 'pompanisasi') {
+            if (item.jenis === 'masuk') totalMasukPompa += nominal;
+            if (item.jenis === 'keluar') totalKeluarPompa += nominal;
+          }
+        });
+
+        syncBerandaKeuangan(saldoKasUtama, totalMasukPompa, totalKeluarPompa);
+      } catch (err) {
+        console.error('Gagal memuat data dari Supabase:', err.message);
+        // Tetap render grafik bernilai 0 jika gagal memuat data
+        syncBerandaKeuangan(0, 0, 0);
+      }
+    }
+
+    // Jalankan saat halaman selesai dimuat
+    document.addEventListener('DOMContentLoaded', () => {
+      muatDataKeuanganDariSupabase();
+    });
+  </script>
+</body>
+</html>
 
 function renderBerandaChart() {
   const canvas = document.getElementById('berandaFinanceChart');
