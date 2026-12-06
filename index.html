@@ -205,8 +205,9 @@
         <h3>📢 Ubah Teks Pengumuman Berjalan (Khusus Ketua RT)</h3>
         <form id="formBannerKetua" class="form-grid">
           <input type="text" id="inputBannerText" placeholder="Tulis pengumuman berjalan..." required />
-          <button type="submit" class="btn-primary" style="background: #d97706;">Update Pengumuman</button>
+          <button type="submit" id="btnUpdateBanner" class="btn-primary" style="background: #d97706;">Update Pengumuman</button>
         </form>
+        <div id="bannerUpdatedAt" style="font-size: 0.74rem; color: #64748b;">Terakhir diperbarui: -</div>
       </div>
 
       <div class="stats-grid">
@@ -439,6 +440,17 @@
       return "Rp " + Number(angka || 0).toLocaleString("id-ID");
     }
 
+    function formatWaktuWIB(isoString) {
+      if (!isoString) return "-";
+      const tgl = new Date(isoString);
+      if (Number.isNaN(tgl.getTime())) return "-";
+      return new Intl.DateTimeFormat("id-ID", {
+        dateStyle: "medium",
+        timeStyle: "short",
+        timeZone: "Asia/Jakarta"
+      }).format(tgl) + " WIB";
+    }
+
     function getTanggalHariIni() {
       return new Date().toISOString().split("T")[0];
     }
@@ -552,19 +564,38 @@
       updateAuthUI(null);
     }
 
-    // === 1. DATA BANNER PENGUMUMAN ===
-    async function muatBanner() {
+    // === 1. DATA PENGUMUMAN (TABEL public.pengumuman, id = 1) ===
+    function renderPengumumanRow(row) {
+      if (!row) return;
+      const teks = row.teks || "Selamat datang di Layanan Digital RT 53.";
+      const elRunning = document.getElementById("bannerRunningText");
+      const elInput = document.getElementById("inputBannerText");
+      const elUpdatedAt = document.getElementById("bannerUpdatedAt");
+
+      if (elRunning) elRunning.textContent = teks;
+      if (elInput && document.activeElement !== elInput) {
+        elInput.value = teks;
+      }
+      if (elUpdatedAt) {
+        elUpdatedAt.textContent = `Terakhir diperbarui: ${formatWaktuWIB(row.updated_at)}`;
+      }
+    }
+
+    async function muatPengumuman() {
       if (!supabaseClient) return;
       const { data, error } = await supabaseClient
-        .from("banner_info")
-        .select("*")
-        .order("id", { ascending: false })
-        .limit(1);
+        .from("pengumuman")
+        .select("id, teks, updated_at")
+        .eq("id", 1)
+        .maybeSingle();
 
-      if (!error && data && data.length > 0) {
-        const teks = data[0].teks || data[0].pesan || data[0].isi || "Selamat datang di Layanan Digital RT 53.";
-        const el = document.getElementById("bannerRunningText");
-        if (el) el.textContent = teks;
+      if (error) {
+        console.error("Gagal memuat pengumuman:", error.message);
+        return;
+      }
+
+      if (data) {
+        renderPengumumanRow(data);
       }
     }
 
@@ -572,16 +603,49 @@
     if (formBannerKetua) {
       formBannerKetua.addEventListener("submit", async (e) => {
         e.preventDefault();
-        if (!supabaseClient) return;
-        const teksBaru = document.getElementById("inputBannerText").value.trim();
+        if (!supabaseClient) return alert("Koneksi database belum siap.");
+
+        const inputEl = document.getElementById("inputBannerText");
+        const btnEl = document.getElementById("btnUpdateBanner");
+        const teksBaru = inputEl ? inputEl.value.trim() : "";
         if (!teksBaru) return;
 
-        const { error } = await supabaseClient.from("banner_info").insert([{ teks: teksBaru }]);
-        if (error) {
-          alert("Gagal memperbarui pengumuman: " + error.message);
-        } else {
-          formBannerKetua.reset();
-          muatBanner();
+        if (btnEl) {
+          btnEl.disabled = true;
+          btnEl.textContent = "Menyimpan...";
+        }
+
+        try {
+          // Coba update baris id = 1 terlebih dahulu agar trigger updated_at berjalan
+          let { data, error } = await supabaseClient
+            .from("pengumuman")
+            .update({ teks: teksBaru })
+            .eq("id", 1)
+            .select("id, teks, updated_at")
+            .maybeSingle();
+
+          if (error) throw error;
+
+          // Jika baris id = 1 belum ada, buat baris id = 1
+          if (!data) {
+            const insertRes = await supabaseClient
+              .from("pengumuman")
+              .insert([{ id: 1, teks: teksBaru }])
+              .select("id, teks, updated_at")
+              .single();
+
+            if (insertRes.error) throw insertRes.error;
+            data = insertRes.data;
+          }
+
+          renderPengumumanRow(data);
+        } catch (err) {
+          alert("Gagal memperbarui pengumuman: " + (err.message || err));
+        } finally {
+          if (btnEl) {
+            btnEl.disabled = false;
+            btnEl.textContent = "Update Pengumuman";
+          }
         }
       });
     }
@@ -919,7 +983,7 @@
 
     // === INISIALISASI & REALTIME SUBSCRIPTION ===
     if (supabaseClient) {
-      muatBanner();
+      muatPengumuman();
       muatSurat();
       muatWarga();
       muatKas();
@@ -927,7 +991,13 @@
 
       supabaseClient
         .channel("ert53-realtime-all")
-        .on("postgres_changes", { event: "*", schema: "public", table: "banner_info" }, muatBanner)
+        .on("postgres_changes", { event: "*", schema: "public", table: "pengumuman" }, (payload) => {
+          if (payload.new && payload.new.id === 1) {
+            renderPengumumanRow(payload.new);
+          } else {
+            muatPengumuman();
+          }
+        })
         .on("postgres_changes", { event: "*", schema: "public", table: "surat" }, muatSurat)
         .on("postgres_changes", { event: "*", schema: "public", table: "warga" }, muatWarga)
         .on("postgres_changes", { event: "*", schema: "public", table: "kas" }, muatKas)
