@@ -7,286 +7,9 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
-    /* Sesuaikan gaya CSS milikmu di sini */
-    .chart-wrapper {
-      position: relative;
-      height: 300px;
-      width: 100%;
-      max-width: 600px;
-    }
-  </style>
-</head>
-<body>
-  <!-- Kartu Statistik Beranda -->
-  <div id="statSaldoKasRT">Rp 0</div>
-  <div id="statSaldoPompanisasi">Rp 0</div>
-  <div id="statPompaMasuk">Rp 0</div>
-  <div id="statPompaKeluar">Rp 0</div>
-
-  <!-- Wadah Canvas Grafik Chart.js -->
-  <div class="chart-wrapper">
-    <canvas id="chartKeuanganBeranda"></canvas>
-  </div>
-
-  <script>
-    // 1. Inisialisasi Koneksi Supabase
-    // Ganti dengan URL dan Anon Key proyek Supabase milikmu
-    const SUPABASE_URL = 'https://ID_PROYEK_KAMU.supabase.co';
-    const SUPABASE_ANON_KEY = 'MASUKKAN_ANON_KEY_KAMU_DI_SINI';
-    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-
-    let berandaChartInstance = null;
-    let rekapKeuanganBeranda = {
-      kasUtama: 0,
-      saldoPompa: 0,
-      masukPompa: 0,
-      keluarPompa: 0
-    };
-
-    function formatRupiahBeranda(angka) {
-      return 'Rp ' + Number(angka || 0).toLocaleString('id-ID');
-    }
-
-    // 2. Fungsi Render Grafik Chart.js
-    function renderGrafikBeranda(dataRekap) {
-      const canvas = document.getElementById('chartKeuanganBeranda');
-      if (!canvas) return;
-
-      const ctx = canvas.getContext('2d');
-
-      // Hancurkan instance grafik lama sebelum membuat yang baru agar tidak menumpuk saat data diperbarui
-      if (berandaChartInstance) {
-        berandaChartInstance.destroy();
-      }
-
-      berandaChartInstance = new Chart(ctx, {
-        type: 'bar', // Bisa diubah ke 'doughnut' atau 'pie' jika ingin diagram lingkaran
-        data: {
-          labels: ['Kas Utama RT', 'Saldo Pompa', 'Pemasukan Pompa', 'Pengeluaran Pompa'],
-          datasets: [{
-            label: 'Nominal Keuangan (Rp)',
-            data: [
-              dataRekap.kasUtama,
-              dataRekap.saldoPompa,
-              dataRekap.masukPompa,
-              dataRekap.keluarPompa
-            ],
-            backgroundColor: [
-              'rgba(37, 99, 235, 0.75)',  // Biru - Kas Utama
-              'rgba(16, 185, 129, 0.75)', // Hijau - Saldo Pompa
-              'rgba(14, 165, 233, 0.75)', // Biru Muda - Pemasukan Pompa
-              'rgba(239, 68, 68, 0.75)'   // Merah - Pengeluaran Pompa
-            ],
-            borderColor: [
-              'rgb(37, 99, 235)',
-              'rgb(16, 185, 129)',
-              'rgb(14, 165, 233)',
-              'rgb(239, 68, 68)'
-            ],
-            borderWidth: 1,
-            borderRadius: 6
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: {
-            legend: {
-              display: false
-            },
-            tooltip: {
-              callbacks: {
-                label: function(context) {
-                  return formatRupiahBeranda(context.raw);
-                }
-              }
-            }
-          },
-          scales: {
-            y: {
-              beginAtZero: true,
-              ticks: {
-                callback: function(value) {
-                  return formatRupiahBeranda(value);
-                }
-              }
-            }
-          }
-        }
-      });
-    }
-
-    // 3. Sinkronisasi Angka ke UI dan Pemicu Render Grafik
-    function syncBerandaKeuangan(saldoKasUtama, totalMasukPompa, totalKeluarPompa) {
-      const kasUtama = Number(saldoKasUtama) || 0;
-      const masukPompa = Number(totalMasukPompa) || 0;
-      const keluarPompa = Number(totalKeluarPompa) || 0;
-      const saldoPompa = masukPompa - keluarPompa;
-
-      rekapKeuanganBeranda = {
-        kasUtama,
-        saldoPompa,
-        masukPompa,
-        keluarPompa
-      };
-
-      const elKas = document.getElementById('statSaldoKasRT');
-      const elSaldoPompa = document.getElementById('statSaldoPompanisasi');
-      const elMasukPompa = document.getElementById('statPompaMasuk');
-      const elKeluarPompa = document.getElementById('statPompaKeluar');
-
-      if (elKas) elKas.textContent = formatRupiahBeranda(kasUtama);
-      if (elSaldoPompa) elSaldoPompa.textContent = formatRupiahBeranda(saldoPompa);
-      if (elMasukPompa) elMasukPompa.textContent = formatRupiahBeranda(masukPompa);
-      if (elKeluarPompa) elKeluarPompa.textContent = formatRupiahBeranda(keluarPompa);
-
-      // Perbarui grafik setiap kali data disinkronkan
-      renderGrafikBeranda(rekapKeuanganBeranda);
-    }
-
-    // 4. Contoh Mengambil Data dari Tabel Supabase
-    async function muatDataKeuanganDariSupabase() {
-      try {
-        // Contoh: misal kamu punya tabel 'transaksi_keuangan' dengan kolom 'kategori', 'jenis', dan 'nominal'
-        const { data, error } = await supabaseClient
-          .from('transaksi_keuangan')
-          .select('kategori, jenis, nominal');
-
-        if (error) throw error;
-
-        let saldoKasUtama = 0;
-        let totalMasukPompa = 0;
-        let totalKeluarPompa = 0;
-
-        (data || []).forEach((item) => {
-          const nominal = Number(item.nominal) || 0;
-          if (item.kategori === 'kas_rt') {
-            saldoKasUtama += item.jenis === 'masuk' ? nominal : -nominal;
-          } else if (item.kategori === 'pompanisasi') {
-            if (item.jenis === 'masuk') totalMasukPompa += nominal;
-            if (item.jenis === 'keluar') totalKeluarPompa += nominal;
-          }
-        });
-
-        syncBerandaKeuangan(saldoKasUtama, totalMasukPompa, totalKeluarPompa);
-      } catch (err) {
-        console.error('Gagal memuat data dari Supabase:', err.message);
-        // Tetap render grafik bernilai 0 jika gagal memuat data
-        syncBerandaKeuangan(0, 0, 0);
-      }
-    }
-
-    // Jalankan saat halaman selesai dimuat
-    document.addEventListener('DOMContentLoaded', () => {
-      muatDataKeuanganDariSupabase();
-    });
-  </script>
-</body>
-</html>
-
-function renderBerandaChart() {
-  const canvas = document.getElementById('berandaFinanceChart');
-  if (!canvas || typeof Chart === 'undefined') return;
-
-  const tipe = document.getElementById('berandaChartType')?.value || 'bar';
-
-  if (berandaChartInstance) {
-    berandaChartInstance.destroy();
-  }
-
-  berandaChartInstance = new Chart(canvas, {
-    type: tipe,
-    data: {
-      labels: [
-        'Saldo Kas Utama RT',
-        'Saldo Akhir Pompanisasi',
-        'Pemasukan Pompanisasi',
-        'Pengeluaran Pompanisasi'
-      ],
-      datasets: [{
-        label: 'Nominal (Rp)',
-        data: [
-          rekapKeuanganBeranda.kasUtama,
-          rekapKeuanganBeranda.saldoPompa,
-          rekapKeuanganBeranda.masukPompa,
-          rekapKeuanganBeranda.keluarPompa
-        ],
-        backgroundColor: [
-          '#991b1b',
-          '#0284c7',
-          '#16a34a',
-          '#ea580c'
-        ],
-        borderRadius: tipe === 'bar' ? 6 : 0
-      }]
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: {
-        legend: {
-          display: tipe === 'pie',
-          position: 'bottom'
-        },
-        tooltip: {
-          callbacks: {
-            label: (ctx) => `${ctx.label}: ${formatRupiahBeranda(ctx.raw)}`
-          }
-        }
-      },
-      scales: tipe === 'bar' ? {
-        y: {
-          beginAtZero: true,
-          ticks: {
-            callback: (val) => formatRupiahBeranda(val)
-          }
-        }
-      } : {}
-    }
-  });
-}
-
-document.addEventListener('DOMContentLoaded', () => {
-  renderBerandaChart();
-});
-    syncBerandaKeuangan(saldoKasUtama, totalMasukPompa, totalKeluarPompa);
-    
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
     body { background: #f8fafc; color: #1e293b; padding-bottom: 80px; }
     .hidden { display: none !important; }
-    async function ambilDataKeuanganSupabase() {
-  const [{ data: kasRows, error: errKas }, { data: pompaRows, error: errPompa }] =
-    await Promise.all([
-      supabaseClient.from('kas').select('*'),
-      supabaseClient.from('pompanisasi').select('*')
-    ]);
-
-  if (errKas || errPompa) {
-    console.error('Error ambil data keuangan:', errKas || errPompa);
-    return;
-  }
-
-  let saldoKasUtama = 0;
-  for (const r of (kasRows || [])) {
-    const nilai = Number(r.nominal ?? r.jumlah ?? 0) || 0;
-    const arah = String(r.jenis ?? r.tipe ?? '').toLowerCase();
-    saldoKasUtama += (arah.includes('keluar') || arah.includes('kurang')) ? -nilai : nilai;
-  }
-
-  let totalMasukPompa = 0;
-  let totalKeluarPompa = 0;
-  for (const p of (pompaRows || [])) {
-    const nilai = Number(p.nominal ?? p.jumlah ?? 0) || 0;
-    const arah = String(p.jenis ?? p.tipe ?? '').toLowerCase();
-    if (arah.includes('keluar') || arah.includes('kurang')) {
-      totalKeluarPompa += nilai;
-    } else {
-      totalMasukPompa += nilai;
-    }
-  }
-
-  syncBerandaKeuangan(saldoKasUtama, totalMasukPompa, totalKeluarPompa);
-}
 
     /* Header */
     header {
@@ -473,54 +196,55 @@ document.addEventListener('DOMContentLoaded', () => {
 
 <main>
   <!-- BERANDA -->
-<section id="page-beranda" class="tab-page active">
-  <div class="marquee-box">
-    <span id="bannerRunningText" class="marquee-text">Selamat datang di Layanan Digital RT 53.</span>
-  </div>
-
-  <!-- Grid Kartu Ringkasan (Terlihat Semua Role User) -->
-  <div id="beranda-summary-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin: 14px 0;">
-    <div class="summary-card" id="card-total-warga">
-      <div class="summary-label">Total Data Warga</div>
-      <div class="summary-value" id="statTotalWarga">0 KK / Warga</div>
+  <section id="page-beranda" class="tab-page active">
+    <div class="marquee-box">
+      <span id="bannerRunningText" class="marquee-text">Selamat datang di Layanan Digital RT 53.</span>
     </div>
 
-    <div class="summary-card" id="card-saldo-kas-rt">
-      <div class="summary-label">Saldo Kas Utama RT</div>
-      <div class="summary-value" id="statSaldoKasRT">Rp 0</div>
-    </div>
+    <!-- Grid Kartu Ringkasan (Terlihat Semua Role User) -->
+    <div id="beranda-summary-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin: 14px 0;">
+      <!-- Pertahankan kartu Total Data Warga & Saldo Kas Utama RT milikmu di sini -->
+      <div class="summary-card" id="card-total-warga">
+        <div class="summary-label">Total Data Warga</div>
+        <div class="summary-value" id="statTotalWarga">0 KK / Warga</div>
+      </div>
 
-    <div class="summary-card" id="card-saldo-pompanisasi" style="border-left-color: #0284c7;">
-      <div class="summary-label" style="color: #0369a1;">💧 Saldo Akhir Pompanisasi</div>
-      <div class="summary-value" id="statSaldoPompanisasi" style="color: #0c4a6e;">Rp 0</div>
-      <div style="font-size: 12px; color: #64748b; margin-top: 4px;">
-        Masuk: <span id="statPompaMasuk" style="color: #15803d; font-weight: 600;">Rp 0</span> •
-        Keluar: <span id="statPompaKeluar" style="color: #b91c1c; font-weight: 600;">Rp 0</span>
+      <div class="summary-card" id="card-saldo-kas-rt">
+        <div class="summary-label">Saldo Kas Utama RT</div>
+        <div class="summary-value" id="statSaldoKasRT">Rp 0</div>
+      </div>
+
+      <!-- Kartu Baru: Saldo Akhir Pompanisasi (Terlihat Semua User) -->
+      <div class="summary-card" id="card-saldo-pompanisasi" style="border-left-color: #0284c7;">
+        <div class="summary-label" style="color: #0369a1;">Saldo Akhir Pompanisasi</div>
+        <div class="summary-value" id="statSaldoPompanisasi" style="color: #0c4a6e;">Rp 0</div>
+        <div style="font-size: 12px; color: #64748b; margin-top: 4px;">
+          Masuk: <span id="statPompaMasuk" style="color: #15803d; font-weight: 600;">Rp 0</span> •
+          Keluar: <span id="statPompaKeluar" style="color: #b91c1c; font-weight: 600;">Rp 0</span>
+        </div>
       </div>
     </div>
-  </div>
 
-  <!-- Kotak Informasi Layanan RT 53 -->
-  <div class="info-box" id="info-layanan-rt53" style="margin-bottom: 14px;">
-    <strong>ℹ️ Informasi Layanan RT 53</strong>
-    <p>Gunakan menu navigasi di bagian bawah untuk mengajukan surat pengantar, melihat data warga, mengecek transparansi kas RT, maupun memantau kamera CCTV lingkungan.</p>
-  </div>
+    <!-- Blok Chart Interaktif Beranda -->
+    <div class="info-box" id="beranda-chart-box" style="margin-bottom: 14px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;">
+        <strong style="font-size: 15px;">📊 Visualisasi Keuangan &amp; Pompanisasi RT 53</strong>
+        <select id="berandaChartType" onchange="renderBerandaChart()" style="padding: 6px 10px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; font-size: 13px;">
+          <option value="bar">Column Chart</option>
+          <option value="pie">Pie Chart</option>
+        </select>
+      </div>
+      <div style="position: relative; height: 250px; width: 100%;">
+        <canvas id="berandaFinanceChart"></canvas>
+      </div>
+    </div>
 
-  <!-- Blok Chart Interaktif Beranda -->
-  <div class="info-box" id="beranda-chart-box">
-    <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;">
-      <strong style="font-size: 15px;">📊 Grafik Ringkasan Keuangan RT 53</strong>
-      <select id="berandaChartType" onchange="renderBerandaChart()" style="padding: 6px 10px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; font-size: 13px;">
-        <option value="bar">Column Chart (Batang)</option>
-        <option value="pie">Pie Chart (Lingkaran)</option>
-      </select>
+    <!-- Kotak Informasi Layanan RT 53 -->
+    <div class="info-box" id="info-layanan-rt53">
+      <strong>ℹ️ Informasi Layanan RT 53</strong>
+      <p>Gunakan menu navigasi di bagian bawah untuk mengajukan surat pengantar, melihat data warga, mengecek transparansi kas RT, maupun memantau kamera CCTV lingkungan.</p>
     </div>
-    <div style="position: relative; height: 250px; width: 100%;">
-      <canvas id="berandaFinanceChart"></canvas>
-    </div>
-  </div>
-</section>
-  
+  </section>
   let berandaChartInstance = null;
 let rekapKeuanganBeranda = {
   kasUtama: 0,
