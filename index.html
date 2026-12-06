@@ -567,24 +567,26 @@
         if (el) el.textContent = teks;
       }
     }
+const formBannerKetua = document.getElementById("formBannerKetua");
+if (formBannerKetua) {
+  formBannerKetua.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!supabaseClient) return;
+    const teksBaru = document.getElementById("inputBannerText").value.trim();
+    if (!teksBaru) return;
 
-    const formBannerKetua = document.getElementById("formBannerKetua");
-    if (formBannerKetua) {
-      formBannerKetua.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        if (!supabaseClient) return;
-        const teksBaru = document.getElementById("inputBannerText").value.trim();
-        if (!teksBaru) return;
+    const { error } = await supabaseClient
+      .from("banner_info")
+      .upsert([{ id: 1, teks: teksBaru }], { onConflict: "id" });
 
-        const { error } = await supabaseClient.from("banner_info").insert([{ teks: teksBaru }]);
-        if (error) {
-          alert("Gagal memperbarui pengumuman: " + error.message);
-        } else {
-          formBannerKetua.reset();
-          muatBanner();
-        }
-      });
+    if (error) {
+      alert("Gagal memperbarui pengumuman: " + error.message);
+    } else {
+      formBannerKetua.reset();
+      muatBanner();
     }
+  });
+}
 
     // === 2. DATA SURAT ===
     async function muatSurat() {
