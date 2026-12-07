@@ -220,17 +220,22 @@
         </div>
       </div>
 
-      <!-- KARTU SALDO POMPANISASI DI BERANDA (Khusus Ketua RT & Admin Pompanisasi) -->
-      <div id="dashPompanisasiBox" class="box hidden" style="border-top-color: #0284c7; border-left: 4px solid #0284c7; background: #f0f9ff;">
-        <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
-          <div>
-            <div style="font-size: 0.78rem; font-weight: 700; color: #0369a1;">💧 Saldo Akhir Kas Pompanisasi</div>
-            <div id="dashSaldoPompa" style="font-size: 1.35rem; font-weight: 800; color: #0c4a6e; margin-top: 2px;">Rp 0</div>
-            <div style="font-size: 0.75rem; color: #475569; margin-top: 4px;">
-              Masuk: <span id="dashMasukPompa" style="color: #16a34a; font-weight: 700;">Rp 0</span> • 
-              Keluar: <span id="dashKeluarPompa" style="color: #dc2626; font-weight: 700;">Rp 0</span>
-            </div>
-          </div>
+<!-- KARTU SALDO POMPANISASI DI BERANDA (Tampil untuk semua user) -->
+<div id="dashPompanisasiBox" class="box" style="border-top-color: #0284c7; border-left: 4px solid #0284c7; background: #f0f9ff;">
+  <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+    <div>
+      <div style="font-size: 0.78rem; font-weight: 700; color: #0369a1;">💧 Saldo Akhir Kas Pompanisasi</div>
+      <div id="dashSaldoPompa" style="font-size: 1.35rem; font-weight: 800; color: #0c4a6e; margin-top: 2px;">Rp 0</div>
+      <div style="font-size: 0.75rem; color: #475569; margin-top: 4px;">
+        Masuk: <span id="dashMasukPompa" style="color: #16a34a; font-weight: 700;">Rp 0</span> •
+        Keluar: <span id="dashKeluarPompa" style="color: #dc2626; font-weight: 700;">Rp 0</span>
+      </div>
+    </div>
+    <button type="button" id="btnKelolaPompaDash" class="hidden" onclick="bukaTabPompanisasi()" style="background: #0284c7; color: white; border: none; border-radius: 8px; padding: 8px 12px; font-size: 0.8rem; font-weight: 600; cursor: pointer; white-space: nowrap;">
+      Kelola →
+    </button>
+  </div>
+</div>
           <button type="button" onclick="bukaTabPompanisasi()" style="background: #0284c7; color: white; border: none; border-radius: 8px; padding: 8px 12px; font-size: 0.8rem; font-weight: 600; cursor: pointer; white-space: nowrap;">
             Kelola →
           </button>
@@ -484,36 +489,34 @@
       if (panelBanner) panelBanner.classList.toggle("hidden", !isKetua);
     }
 
-    function updateAuthUI(userObj) {
-      const isPengurus = Boolean(userObj && ["ketua", "sekretaris", "bendahara"].includes(userObj.role));
-      const isPompanisasiAccess = Boolean(userObj && ["ketua", "pompanisasi"].includes(userObj.role));
+function updateAuthUI(userObj) {
+  const isPengurus = Boolean(userObj && ["ketua", "sekretaris", "bendahara"].includes(userObj.role));
+  const isPompanisasiAccess = Boolean(userObj && ["ketua", "pompanisasi"].includes(userObj.role));
 
-      const subHeader = document.getElementById("subHeader");
-      const adminWargaBox = document.getElementById("adminWargaBox");
-      const adminKasBox = document.getElementById("adminKasBox");
-      const sectionPompanisasi = document.getElementById("sectionPompanisasi");
-      const dashPompanisasiBox = document.getElementById("dashPompanisasiBox");
-      const navPompa = document.getElementById("navPompa");
-      const cctvGuest = document.getElementById("cctvGuest");
-      const cctvMember = document.getElementById("cctvMember");
+  const subHeader = document.getElementById("subHeader");
+  const adminWargaBox = document.getElementById("adminWargaBox");
+  const adminKasBox = document.getElementById("adminKasBox");
+  const sectionPompanisasi = document.getElementById("sectionPompanisasi");
+  const btnKelolaPompaDash = document.getElementById("btnKelolaPompaDash"); // <-- Ubah baris ini
+  const navPompa = document.getElementById("navPompa");
+  const cctvGuest = document.getElementById("cctvGuest");
+  const cctvMember = document.getElementById("cctvMember");
 
-      if (subHeader) {
-        subHeader.textContent = userObj
-          ? `Login sebagai: ${userObj.nama}`
-          : "Sistem Informasi Rukun Tetangga";
-      }
-      if (btnLoginModal) btnLoginModal.classList.toggle("hidden", !!userObj);
-      if (btnLogout) btnLogout.classList.toggle("hidden", !userObj);
-      if (adminWargaBox) adminWargaBox.classList.toggle("hidden", !isPengurus);
-      if (adminKasBox) adminKasBox.classList.toggle("hidden", !isPengurus);
-      if (sectionPompanisasi) sectionPompanisasi.classList.toggle("hidden", !isPompanisasiAccess);
-      if (dashPompanisasiBox) dashPompanisasiBox.classList.toggle("hidden", !isPompanisasiAccess);
-      if (navPompa) navPompa.classList.toggle("hidden", !isPompanisasiAccess);
-      if (cctvGuest) cctvGuest.classList.toggle("hidden", !!userObj);
-      if (cctvMember) cctvMember.classList.toggle("hidden", !userObj);
+  if (subHeader) {
+    subHeader.textContent = userObj ? `Login sebagai: ${userObj.nama}` : "Sistem Informasi Rukun Tetangga";
+  }
+  if (btnLoginModal) btnLoginModal.classList.toggle("hidden", !!userObj);
+  if (btnLogout) btnLogout.classList.toggle("hidden", !userObj);
+  if (adminWargaBox) adminWargaBox.classList.toggle("hidden", !isPengurus);
+  if (adminKasBox) adminKasBox.classList.toggle("hidden", !isPengurus);
+  if (sectionPompanisasi) sectionPompanisasi.classList.toggle("hidden", !isPompanisasiAccess);
+  if (btnKelolaPompaDash) btnKelolaPompaDash.classList.toggle("hidden", !isPompanisasiAccess); // <-- Ubah baris ini
+  if (navPompa) navPompa.classList.toggle("hidden", !isPompanisasiAccess);
+  if (cctvGuest) cctvGuest.classList.toggle("hidden", !!userObj);
+  if (cctvMember) cctvMember.classList.toggle("hidden", !userObj);
 
-      sinkronkanPanelBannerKetua(userObj);
-    }
+  sinkronkanPanelBannerKetua(userObj);
+}
 
     btnLoginModal.addEventListener("click", () => {
       loginMsg.textContent = "";
