@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>e_RT53 Access - Sistem Informasi Rukun Tetangga</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
     body { background: #f8fafc; color: #1e293b; padding-bottom: 80px; }
@@ -236,7 +238,19 @@
     </button>
   </div>
 </div>
-
+<!-- GRAFIK KEUANGAN INTERAKTIF DI BERANDA -->
+<div class="box" style="border-top-color: #991b1b;">
+  <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap;">
+    <h3 style="margin-bottom: 0;">📊 Grafik Keuangan RT 53</h3>
+    <div style="display: flex; gap: 6px;">
+      <button type="button" id="btnChartBar" onclick="gantiTipeChart('bar')" style="background: #991b1b; color: white; border: none; border-radius: 6px; padding: 5px 10px; font-size: 0.76rem; font-weight: 600; cursor: pointer;">Column</button>
+      <button type="button" id="btnChartPie" onclick="gantiTipeChart('pie')" style="background: #e2e8f0; color: #334155; border: none; border-radius: 6px; padding: 5px 10px; font-size: 0.76rem; font-weight: 600; cursor: pointer;">Pie</button>
+    </div>
+  </div>
+  <div style="position: relative; height: 240px; width: 100%;">
+    <canvas id="chartKeuanganBeranda"></canvas>
+  </div>
+</div>
       <div class="box">
         <h3>ℹ️ Informasi Layanan RT 53</h3>
         <p style="font-size: 0.86rem; line-height: 1.5; color: #475569;">
@@ -748,6 +762,21 @@ window.hapusKas = async function(id) {
 };
 
 async function muatKas() {
+  let saldo = 0;
+let masukRT = 0;
+let keluarRT = 0;
+daftar.forEach(item => {
+  const nom = Number(item.nominal || 0);
+  if (item.jenis === "masuk") {
+    saldo += nom;
+    masukRT += nom;
+  } else {
+    saldo -= nom;
+    keluarRT += nom;
+  }
+});
+ringkasanKasUtama = { masuk: masukRT, keluar: keluarRT };
+renderChartBeranda();
   const listKas = document.getElementById("listKas");
   const dashSaldoKas = document.getElementById("dashSaldoKas");
   if (!supabaseClient) {
@@ -891,7 +920,8 @@ if (formKas) {
       if (dashSaldoPompa) dashSaldoPompa.textContent = formatRupiah(saldo);
       if (dashMasukPompa) dashMasukPompa.textContent = formatRupiah(masuk);
       if (dashKeluarPompa) dashKeluarPompa.textContent = formatRupiah(keluar);
-
+ringkasanKasPompa = { masuk, keluar };
+renderChartBeranda();
       if (!tabelKasPompa) return;
       if (dataKasPompaCache.length === 0) {
         tabelKasPompa.innerHTML = `<tr><td colspan="4" style="padding: 8px; text-align: center;">Belum ada transaksi pompanisasi.</td></tr>`;
@@ -995,7 +1025,95 @@ if (formKas) {
         muatKasPompanisasi();
       }
     };
+// === 6. GRAFIK INTERAKTIF DI BERANDA (COLUMN & PIE CHART) ===
+let chartBerandaInstance = null;
+let tipeChartSaatIni = "bar"; // "bar" (Column) atau "pie" (Pie)
+let ringkasanKasUtama = { masuk: 0, keluar: 0 };
+let ringkasanKasPompa = { masuk: 0, keluar: 0 };
 
+window.gantiTipeChart = function(tipe) {
+  tipeChartSaatIni = tipe;
+  const btnBar = document.getElementById("btnChartBar");
+  const btnPie = document.getElementById("btnChartPie");
+  if (btnBar && btnPie) {
+    btnBar.style.background = tipe === "bar" ? "#991b1b" : "#e2e8f0";
+    btnBar.style.color = tipe === "bar" ? "white" : "#334155";
+    btnPie.style.background = tipe === "pie" ? "#991b1b" : "#e2e8f0";
+    btnPie.style.color = tipe === "pie" ? "white" : "#334155";
+  }
+  renderChartBeranda();
+};
+
+function renderChartBeranda() {
+  const canvas = document.getElementById("chartKeuanganBeranda");
+  if (!canvas || typeof Chart === "undefined") return;
+
+  if (chartBerandaInstance) {
+    chartBerandaInstance.destroy();
+  }
+
+  const labels = [
+    "Pemasukan Kas RT",
+    "Pengeluaran Kas RT",
+    "Pemasukan Pompa",
+    "Pengeluaran Pompa"
+  ];
+  const values = [
+    ringkasanKasUtama.masuk,
+    ringkasanKasUtama.keluar,
+    ringkasanKasPompa.masuk,
+    ringkasanKasPompa.keluar
+  ];
+  const colors = ["#16a34a", "#dc2626", "#0284c7", "#f59e0b"];
+
+  chartBerandaInstance = new Chart(canvas, {
+    type: tipeChartSaatIni,
+    data: {
+      labels: labels,
+      datasets: [{
+        label: "Nominal (Rp)",
+        data: values,
+        backgroundColor: colors,
+        borderRadius: tipeChartSaatIni === "bar" ? 6 : 0,
+        borderWidth: tipeChartSaatIni === "pie" ? 2 : 0,
+        borderColor: "#ffffff"
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          display: tipeChartSaatIni === "pie",
+          position: "bottom",
+          labels: { font: { size: 11 } }
+        },
+        tooltip: {
+          callbacks: {
+            label: function(ctx) {
+              const val = Number(ctx.raw || 0);
+              return ` ${ctx.label}: Rp ${val.toLocaleString("id-ID")}`;
+            }
+          }
+        }
+      },
+      scales: tipeChartSaatIni === "bar" ? {
+        y: {
+          beginAtZero: true,
+          ticks: {
+            font: { size: 10 },
+            callback: function(val) {
+              return "Rp " + Number(val).toLocaleString("id-ID");
+            }
+          }
+        },
+        x: {
+          ticks: { font: { size: 10 } }
+        }
+      } : {}
+    }
+  });
+}
     // === INISIALISASI & REALTIME SUBSCRIPTION ===
     if (supabaseClient) {
       muatBanner();
