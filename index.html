@@ -277,59 +277,60 @@
       </div>
     </section>
 
-    <!-- KAS RT & KAS POMPANISASI -->
-    <section id="page-kas" class="tab-page">
-      <div id="adminKasBox" class="box hidden">
-        <h3>💰 Catat Kas RT (Bendahara / Pengurus)</h3>
-        <form id="formKas" class="form-grid">
-          <select id="kasJenis">
-            <option value="masuk">Pemasukan (+)</option>
-            <option value="keluar">Pengeluaran (-)</option>
-          </select>
-          <input type="text" id="kasKet" placeholder="Keterangan Transaksi" required />
-          <input type="number" id="kasNominal" min="1" placeholder="Nominal (Rp)" required />
-          <button type="submit" id="btnSubmitKas" class="btn-primary">Simpan Transaksi</button>
-        </form>
+   <!-- KAS RT -->
+<section id="page-kas" class="tab-page">
+  <div id="adminKasBox" class="box hidden">
+    <h3>💰 Catat Kas RT (Bendahara / Pengurus)</h3>
+    <form id="formKas" class="form-grid">
+      <select id="kasJenis">
+        <option value="masuk">Pemasukan (+)</option>
+        <option value="keluar">Pengeluaran (-)</option>
+      </select>
+      <input type="text" id="kasKet" placeholder="Keterangan Transaksi" required />
+      <input type="number" id="kasNominal" min="1" placeholder="Nominal (Rp)" required />
+      <button type="submit" id="btnSubmitKas" class="btn-primary">Simpan Transaksi</button>
+    </form>
+  </div>
+
+  <div class="box">
+    <h3>Laporan Kas RT</h3>
+    <div id="listKas">Memuat data kas...</div>
+  </div>
+</section>
+    
+<!-- POMPANISASI -->
+<section id="page-pompa" class="tab-page">
+  <!-- PANEL KAS POMPANISASI (Khusus Ketua RT & Admin Pompanisasi) -->
+  <div id="sectionPompanisasi" class="box hidden" style="border-top-color: #0284c7; border-left: 4px solid #0284c7;">
+    <h3 style="color: #0369a1;">💧 Laporan Kas Pompanisasi</h3>
+    <p style="font-size: 12px; color: #64748b; margin-bottom: 10px;">Akses khusus Ketua RT & Admin Pompanisasi</p>
+
+    <!-- Ringkasan Saldo Akhir -->
+    <div style="background: #f0f9ff; padding: 12px; border-radius: 8px; margin-bottom: 14px;">
+      <div style="font-size: 12px; color: #0369a1; font-weight: 600;">Saldo Akhir Pompanisasi</div>
+      <div id="saldoAkhirPompanisasi" style="font-size: 22px; font-weight: 800; color: #0c4a6e;">Rp 0</div>
+      <div style="font-size: 12px; margin-top: 4px; color: #475569;">
+        Masuk: <span id="totalMasukPompa" style="color: #16a34a; font-weight: 700;">Rp 0</span> |
+        Keluar: <span id="totalKeluarPompa" style="color: #dc2626; font-weight: 700;">Rp 0</span>
       </div>
+    </div>
 
-      <div class="box">
-        <h3>Laporan Kas RT</h3>
-        <div id="listKas">Memuat data kas...</div>
+    <!-- Form Input & Edit Transaksi Pompanisasi -->
+    <form id="formKasPompa" class="form-grid" style="margin-bottom: 16px;">
+      <input type="date" id="tglPompa" required />
+      <input type="text" id="ketPompa" placeholder="Keterangan (misal: Iuran pompa / Beli pipa)" required />
+      <select id="jenisPompa" required>
+        <option value="masuk">Pemasukan (+)</option>
+        <option value="keluar">Pengeluaran (-)</option>
+      </select>
+      <input type="number" id="nominalPompa" placeholder="Nominal (Rp)" min="1" required />
+      <div style="display: flex; gap: 8px;">
+        <button type="submit" id="btnSubmitPompa" class="btn-primary" style="background: #0284c7; flex: 1;">+ Simpan Transaksi Pompanisasi</button>
+        <button type="button" id="btnBatalEditPompa" onclick="resetFormKasPompa()" class="hidden" style="background: #64748b; color: white; border: none; border-radius: 8px; padding: 0 12px; cursor: pointer; font-size: 0.85rem;">Batal</button>
       </div>
+    </form>
 
-      <!-- PANEL KAS POMPANISASI (Khusus Ketua RT & Admin Pompanisasi) -->
-      <div id="sectionPompanisasi" class="box hidden" style="border-top-color: #0284c7; border-left: 4px solid #0284c7;">
-        <h3 style="color: #0369a1;">💧 Laporan Kas Pompanisasi</h3>
-        <p style="font-size: 12px; color: #64748b; margin-bottom: 10px;">Akses khusus Ketua RT & Admin Pompanisasi</p>
-
-        <!-- Ringkasan Saldo Akhir -->
-        <div style="background: #f0f9ff; padding: 12px; border-radius: 8px; margin-bottom: 14px;">
-          <div style="font-size: 12px; color: #0369a1; font-weight: 600;">Saldo Akhir Pompanisasi</div>
-          <div id="saldoAkhirPompanisasi" style="font-size: 22px; font-weight: 800; color: #0c4a6e;">Rp 0</div>
-          <div style="font-size: 12px; margin-top: 4px; color: #475569;">
-            Masuk: <span id="totalMasukPompa" style="color: #16a34a; font-weight: 700;">Rp 0</span> | 
-            Keluar: <span id="totalKeluarPompa" style="color: #dc2626; font-weight: 700;">Rp 0</span>
-          </div>
-        </div>
-
-        <!-- Form Input & Edit Transaksi Pompanisasi -->
-        <form id="formKasPompa" class="form-grid" style="margin-bottom: 16px;">
-          <input type="date" id="tglPompa" required />
-          <input type="text" id="ketPompa" placeholder="Keterangan (misal: Iuran pompa / Beli pipa)" required />
-          <select id="jenisPompa" required>
-            <option value="masuk">Pemasukan (+)</option>
-            <option value="keluar">Pengeluaran (-)</option>
-          </select>
-          <input type="number" id="nominalPompa" placeholder="Nominal (Rp)" min="1" required />
-          <div style="display: flex; gap: 8px;">
-            <button type="submit" id="btnSubmitPompa" class="btn-primary" style="background: #0284c7; flex: 1;">
-              + Simpan Transaksi Pompanisasi
-            </button>
-            <button type="button" id="btnBatalEditPompa" onclick="resetFormKasPompa()" class="hidden" style="background: #64748b; color: white; border: none; border-radius: 8px; padding: 0 12px; cursor: pointer; font-size: 0.85rem;">
-              Batal
-            </button>
-          </div>
-        </form>
+    <!-- Daftar Riwayat Transaksi (lanjutkan isi div/tabel riwayat pompanisasi Anda di sini) -->
 
         <!-- Daftar Riwayat Transaksi -->
         <div style="overflow-x: auto;">
