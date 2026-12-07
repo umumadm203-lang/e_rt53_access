@@ -721,17 +721,14 @@ window.resetFormKas = function() {
 window.editKas = function(id) {
   const item = daftarKasCache.find(k => String(k.id) === String(id));
   if (!item) return;
-
   editKasId = item.id;
   document.getElementById("kasJenis").value = item.jenis || "masuk";
-  document.getElementById("kasKet").value = item.keterangan || "";
+  document.getElementById("kasKet").value = item.ket || item.keterangan || "";
   document.getElementById("kasNominal").value = Number(item.nominal || 0);
-
   const btnSubmit = document.getElementById("btnSubmitKas");
   if (btnSubmit) btnSubmit.textContent = "Update Transaksi";
   const btnBatal = document.getElementById("btnBatalEditKas");
   if (btnBatal) btnBatal.classList.remove("hidden");
-
   const adminBox = document.getElementById("adminKasBox");
   if (adminBox) adminBox.scrollIntoView({ behavior: "smooth", block: "start" });
 };
@@ -739,12 +736,10 @@ window.editKas = function(id) {
 window.hapusKas = async function(id) {
   if (!supabaseClient) return;
   if (!confirm("Yakin ingin menghapus transaksi kas RT ini?")) return;
-
   const { error } = await supabaseClient
     .from("kas")
     .delete()
     .eq("id", id);
-
   if (error) {
     alert("Gagal menghapus transaksi kas: " + error.message);
   } else {
@@ -760,50 +755,42 @@ async function muatKas() {
     if (listKas) listKas.textContent = "Database belum terhubung.";
     return;
   }
-
   const { data, error } = await supabaseClient
     .from("kas")
     .select("*")
     .order("id", { ascending: false });
-
   if (error) {
     if (listKas) listKas.textContent = "Gagal memuat kas: " + error.message;
     return;
   }
-
   const daftar = data || [];
   daftarKasCache = daftar;
-
   let saldo = 0;
   daftar.forEach(item => {
     const nom = Number(item.nominal || 0);
     if (item.jenis === "masuk") saldo += nom;
     else saldo -= nom;
   });
-
   if (dashSaldoKas) dashSaldoKas.textContent = formatRupiah(saldo);
-
   if (daftar.length === 0) {
     if (listKas) listKas.textContent = "Belum ada catatan transaksi kas RT.";
     return;
   }
-
   const bisaKelola = bolehKelolaKasRT();
-
   if (listKas) {
     listKas.innerHTML = daftar.map(k => {
       const isMasuk = k.jenis === "masuk";
+      const teksKet = k.ket || k.keterangan || "-";
       const tombolAksi = bisaKelola
         ? `<div style="display:flex; gap:6px; margin-top:6px; justify-content:flex-end;">
             <button type="button" onclick="editKas(${k.id})" style="background:#f59e0b; color:white; border:none; border-radius:6px; padding:4px 8px; font-size:0.72rem; cursor:pointer;">Edit</button>
             <button type="button" onclick="hapusKas(${k.id})" style="background:#ef4444; color:white; border:none; border-radius:6px; padding:4px 8px; font-size:0.72rem; cursor:pointer;">Hapus</button>
            </div>`
         : "";
-
       return `
         <div class="list-item" style="align-items:flex-start;">
           <div>
-            <strong>${escapeHtml(k.keterangan || "-")}</strong><br/>
+            <strong>${escapeHtml(teksKet)}</strong><br/>
             <span style="font-size:0.75rem;color:#64748b;">${escapeHtml(k.tanggal || "")}</span>
           </div>
           <div style="text-align:right;">
@@ -823,17 +810,15 @@ if (formKas) {
   formKas.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (!supabaseClient) return;
-
     const jenis = document.getElementById("kasJenis").value;
-    const keterangan = document.getElementById("kasKet").value.trim();
+    const ket = document.getElementById("kasKet").value.trim();
     const nominal = Number(document.getElementById("kasNominal").value);
 
     if (editKasId !== null) {
       const { error } = await supabaseClient
         .from("kas")
-        .update({ jenis, keterangan, nominal })
+        .update({ jenis, ket, nominal })
         .eq("id", editKasId);
-
       if (error) {
         alert("Gagal memperbarui kas: " + error.message);
       } else {
@@ -844,8 +829,7 @@ if (formKas) {
       const tanggal = new Date().toISOString().slice(0, 10);
       const { error } = await supabaseClient
         .from("kas")
-        .insert([{ jenis, keterangan, nominal, tanggal }]);
-
+        .insert([{ jenis, ket, nominal, tanggal }]);
       if (error) {
         alert("Gagal menyimpan kas: " + error.message);
       } else {
