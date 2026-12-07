@@ -647,57 +647,56 @@ if (formBannerKetua) {
       });
     }
 
-    // === 3. DATA WARGA ===
-    async function muatWarga() {
-      const listWarga = document.getElementById("listWarga");
-      const dashTotalWarga = document.getElementById("dashTotalWarga");
-      if (!supabaseClient) {
-        if (listWarga) listWarga.textContent = "Database belum terhubung.";
-        return;
-      }
-      const { data, error } = await supabaseClient
-        .from("warga")
-        .select("*")
-        .order("id", { ascending: false });
+// === 3. DATA WARGA ===
+async function muatWarga() {
+  const listWarga = document.getElementById("listWarga");
+  const dashTotalWarga = document.getElementById("dashTotalWarga");
+  if (!supabaseClient) {
+    if (listWarga) listWarga.textContent = "Database belum terhubung.";
+    return;
+  }
+  const { data, error } = await supabaseClient
+    .from("warga")
+    .select("*")
+    .order("id", { ascending: false });
+  if (error) {
+    if (listWarga) listWarga.textContent = "Gagal memuat warga: " + error.message;
+    return;
+  }
+  const daftar = data || [];
+  if (dashTotalWarga) dashTotalWarga.textContent = `${daftar.length} KK / Warga`;
+  if (daftar.length === 0) {
+    if (listWarga) listWarga.textContent = "Belum ada data warga.";
+    return;
+  }
+  if (listWarga) {
+    listWarga.innerHTML = daftar.map(w => `
+      <div class="list-item">
+        <strong>${escapeHtml(w.nama || "-")}</strong>
+        <span style="color:#64748b;font-size:0.82rem;">${escapeHtml(w.blok || w.alamat || "-")}</span>
+      </div>
+    `).join("");
+  }
+}
 
-      if (error) {
-        if (listWarga) listWarga.textContent = "Gagal memuat warga: " + error.message;
-        return;
-      }
-      const daftar = data || [];
-      if (dashTotalWarga) dashTotalWarga.textContent = `${daftar.length} KK / Warga`;
-
-      if (daftar.length === 0) {
-        if (listWarga) listWarga.textContent = "Belum ada data warga.";
-        return;
-      }
-      if (listWarga) {
-        listWarga.innerHTML = daftar.map(w => `
-          <div class="list-item">
-            <strong>${escapeHtml(w.nama || "-")}</strong>
-            <span style="color:#64748b;font-size:0.82rem;">${escapeHtml(w.alamat || w.blok || "-")}</span>
-          </div>
-        `).join("");
-      }
+const formWarga = document.getElementById("formWarga");
+if (formWarga) {
+  formWarga.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!supabaseClient) return;
+    const nama = document.getElementById("wargaNama").value.trim();
+    const nilaiAlamat = document.getElementById("wargaAlamat").value.trim();
+    const { error } = await supabaseClient
+      .from("warga")
+      .insert([{ nama, blok: nilaiAlamat }]);
+    if (error) {
+      alert("Gagal menambah warga: " + error.message);
+    } else {
+      formWarga.reset();
+      muatWarga();
     }
-
-    const formWarga = document.getElementById("formWarga");
-    if (formWarga) {
-      formWarga.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        if (!supabaseClient) return;
-        const nama = document.getElementById("wargaNama").value.trim();
-        const alamat = document.getElementById("wargaAlamat").value.trim();
-
-        const { error } = await supabaseClient.from("warga").insert([{ nama, alamat }]);
-        if (error) {
-          alert("Gagal menambah warga: " + error.message);
-        } else {
-          formWarga.reset();
-          muatWarga();
-        }
-      });
-    }
+  });
+}
 
 // === 4. DATA KAS UTAMA RT ===
 let daftarKasCache = [];
