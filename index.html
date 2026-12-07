@@ -294,62 +294,7 @@
     </div>
   </form>
 </div>
-// 1. TAMPILKAN DATA KAS (urutkan dari terbaru)
-async function muatDataKas() {
-  const { data, error } = await supabaseClient
-    .from('kas')
-    .select('*')
-    .order('tanggal', { ascending: false });
 
-  if (error) {
-    console.error('Gagal memuat kas:', error.message);
-    return;
-  }
-  renderLaporanKas(data || []);
-}
-
-// 2. SIMPAN TRANSAKSI KAS BARU
-async function simpanTransaksiKas({ tanggal, jenis, keterangan, nominal }) {
-  const payload = {
-    tanggal,
-    jenis, // misal: 'pemasukan' atau 'pengeluaran'
-    keterangan: keterangan.trim(),
-    nominal: Number(nominal)
-  };
-
-  const { data, error } = await supabaseClient
-    .from('kas')
-    .insert([payload])
-    .select();
-
-  if (error) {
-    alert('Gagal menyimpan kas: ' + error.message);
-    return false;
-  }
-  return true;
-}
-
-// 3. EDIT / UPDATE TRANSAKSI KAS BERDASARKAN ID
-async function updateTransaksiKas(id, { tanggal, jenis, keterangan, nominal }) {
-  const payload = {
-    tanggal,
-    jenis,
-    keterangan: keterangan.trim(),
-    nominal: Number(nominal)
-  };
-
-  const { data, error } = await supabaseClient
-    .from('kas')
-    .update(payload)
-    .eq('id', id)
-    .select();
-
-  if (error) {
-    alert('Gagal mengupdate kas: ' + error.message);
-    return false;
-  }
-  return true;
-}
   <div class="box">
     <h3>Laporan Kas RT</h3>
     <div id="listKas">Memuat data kas...</div>
