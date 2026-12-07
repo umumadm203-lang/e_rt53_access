@@ -374,7 +374,7 @@
     <button type="button" class="nav-item active" data-target="beranda"><span class="icon">🏠</span><span>Beranda</span></button>
     <button type="button" class="nav-item" data-target="surat"><span class="icon">📄</span><span>Surat</span></button>
     <button type="button" class="nav-item" data-target="warga"><span class="icon">👥</span><span>Warga</span></button>
-    <button type="button" class="nav-item hidden" data-target="kas"><span class="icon">💰</span><span>Kas RT</span></button>
+    <button type="button" class="nav-item" data-target="kas"><span class="icon">💰</span><span>Kas RT</span></button>
 <button type="button" id="navPompa" class="nav-item hidden" data-target="pompa" onclick="bukaTabPompanisasi()">
   <span class="icon">💧</span>
   <span>Pompa</span>
@@ -502,6 +502,7 @@ function updateAuthUI(userObj) {
   const navPompa = document.getElementById("navPompa");
   const cctvGuest = document.getElementById("cctvGuest");
   const cctvMember = document.getElementById("cctvMember");
+  const navKas = document.getElementById("navKas");
 
   if (subHeader) {
     subHeader.textContent = userObj ? `Login sebagai: ${userObj.nama}` : "Sistem Informasi Rukun Tetangga";
