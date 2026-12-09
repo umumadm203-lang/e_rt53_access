@@ -466,11 +466,13 @@
     </div>
 
     <div id="cctvMember" class="hidden">
-      <!-- Form Pengisian Link Tiap Kamera -->
-      <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; margin-bottom: 14px;">
-        <div style="font-size: 0.85rem; font-weight: 700; color: #0f172a; margin-bottom: 8px;">
-          ⚙️ Pengaturan Link Stream Realtime (4 Kamera)
-        </div>
+<!-- Form Pengisian Link Tiap Kamera (Khusus Pengurus) -->
+<div id="panelPengaturanCCTV" class="hidden" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; margin-bottom: 14px;">
+  <div style="font-size: 0.85rem; font-weight: 700; color: #0f172a; margin-bottom: 8px;">
+    ⚙️ Pengaturan Link Stream Realtime (4 Kamera)
+  </div>
+  <!-- isi form & tombol tetap sama -->
+</div>
         <div id="formLinkKameraContainer" style="display: grid; gap: 8px;"></div>
         <div style="display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap;">
           <button type="button" onclick="simpanSemuaLinkCCTV()" class="btn-primary" style="background: #0f172a;">
@@ -624,6 +626,10 @@ function updateAuthUI(userObj) {
   const cctvGuest = document.getElementById("cctvGuest");
   const cctvMember = document.getElementById("cctvMember");
   const navKas = document.getElementById("navKas");
+  const panelPengaturanCCTV = document.getElementById("panelPengaturanCCTV");
+  if (panelPengaturanCCTV) {
+    panelPengaturanCCTV.classList.toggle("hidden", !isPengurus);
+  }
 
   if (subHeader) {
     subHeader.textContent = userObj ? `Login sebagai: ${userObj.nama}` : "Sistem Informasi Rukun Tetangga";
@@ -1739,8 +1745,27 @@ async function muatSemuaKameraCCTV() {
 }
 
 async function simpanSemuaLinkCCTV() {
+function bolehAturCCTV() {
+  const userObj = getCurrentUserSession();
+  return Boolean(userObj && ["ketua", "sekretaris", "bendahara"].includes(userObj.role));
+}
+
+async function simpanSemuaLinkCCTV() {
+  if (!bolehAturCCTV()) {
+    alert("Akses ditolak. Hanya pengurus RT yang dapat mengatur link CCTV.");
+    return;
+  }
   if (sedangMenyimpanCCTV) return;
-  sedangMenyimpanCCTV = true;
+  // ... lanjutkan kode simpan seperti semula ...
+}
+
+async function resetLinkCCTV() {
+  if (!bolehAturCCTV()) {
+    alert("Akses ditolak. Hanya pengurus RT yang dapat mereset link CCTV.");
+    return;
+  }
+  // ... lanjutkan kode reset seperti semula ...
+}
 
   const payload = dataKameraCCTV.map((cam, idx) => {
     const inputEl = document.getElementById(`inputLinkKamera${idx}`);
