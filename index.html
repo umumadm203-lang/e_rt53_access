@@ -549,9 +549,10 @@ muatKas();
     });
 
     btnLogout.addEventListener("click", () => {
-      localStorage.removeItem("ert53_user");
-      updateAuthUI(null);
-    });
+  localStorage.removeItem("ert53_user");
+  if (typeof resetFormSurat === "function") resetFormSurat();
+  updateAuthUI(null);
+});  
 
     // Muat sesi login tersimpan saat halaman dibuka
     try {
@@ -598,14 +599,150 @@ if (formBannerKetua) {
 }
 
 // === 2. DATA SURAT ===
-function bolehVerifikasiSurat() {
+let daftarSuratCache = [];
+let editSuratId = null;
+
+function getCurrentUserSession() {
   try {
-    const userObj = JSON.parse(localStorage.getItem("ert53_user"));
-    return Boolean(userObj && ["ketua", "sekretaris", "bendahara"].includes(userObj.role));
+    return JSON.parse(localStorage.getItem("ert53_user")) || null;
   } catch (_) {
-    return false;
+    return null;
   }
 }
+
+function isPengurusSurat() {
+  const userObj = getCurrentUserSession();
+  return Boolean(userObj && ["ketua", "sekretaris", "bendahara"].includes(userObj.role));
+}
+
+function bolehVerifikasiSurat() {
+  return isPengurusSurat();
+}
+
+function bolehHapusSurat() {
+  return isPengurusSurat();
+}
+
+function isPemilikSurat(item, userObj = getCurrentUserSession()) {
+  if (!item || !userObj) return false;
+
+  const ownerUsername = (item.pembuat_username || item.created_by || item.username || "")
+    .toString()
+    .trim()
+    .toLowerCase();
+  const currentUsername = (userObj.username || "")
+    .toString()
+    .trim()
+    .toLowerCase();
+
+  if (ownerUsername && currentUsername && ownerUsername === currentUsername) {
+    return true;
+  }
+
+  // Fallback pencocokan nama pemohon jika kolom pembuat_username belum diisi/tersedia
+  const namaSurat = (item.nama || item.pemohon || "")
+    .toString()
+    .trim()
+    .toLowerCase();
+  const namaUser = (userObj.nama || "")
+    .toString()
+    .trim()
+    .toLowerCase();
+
+  if (!ownerUsername && namaSurat) {
+    return (namaUser && namaSurat === namaUser) || (currentUsername && namaSurat === currentUsername);
+  }
+
+  return false;
+}
+
+function bolehEditSurat(item) {
+  const userObj = getCurrentUserSession();
+  if (!userObj || !userObj.role) return false;
+
+  if (["ketua", "sekretaris", "bendahara"].includes(userObj.role)) {
+    return true;
+  }
+
+  if (userObj.role === "warga") {
+    return isPemilikSurat(item, userObj);
+  }
+
+  return false;
+}
+
+window.mulaiEditSurat = function(id) {
+  const item = daftarSuratCache.find(s => String(s.id) === String(id));
+  if (!item) return;
+
+  if (!bolehEditSurat(item)) {
+    alert("Akses ditolak. Warga hanya dapat mengedit data surat miliknya sendiri.");
+    return;
+  }
+
+  editSuratId = item.id;
+  const inputNama = document.getElementById("suratNama");
+  const inputJenis = document.getElementById("suratJenis");
+  const formSurat = document.getElementById("formSurat");
+
+  if (inputNama) inputNama.value = item.nama || item.pemohon || "";
+  if (inputJenis) inputJenis.value = item.jenis || item.keperluan || "";
+
+  if (formSurat) {
+    let submitBtn = formSurat.querySelector('button[type="submit"]');
+    if (submitBtn) submitBtn.textContent = "Simpan Perubahan Surat";
+
+    let batalBtn = document.getElementById("btnBatalEditSurat");
+    if (!batalBtn) {
+      batalBtn = document.createElement("button");
+      batalBtn.type = "button";
+      batalBtn.id = "btnBatalEditSurat";
+      batalBtn.textContent = "Batal Edit";
+      batalBtn.style.cssText = "background:#64748b;color:white;border:none;border-radius:8px;padding:10px 14px;font-weight:600;font-size:0.88rem;cursor:pointer;";
+      batalBtn.onclick = window.resetFormSurat;
+      formSurat.appendChild(batalBtn);
+    } else {
+      batalBtn.classList.remove("hidden");
+    }
+
+    formSurat.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+};
+
+window.resetFormSurat = function() {
+  editSuratId = null;
+  const formSurat = document.getElementById("formSurat");
+  if (formSurat) {
+    formSurat.reset();
+    const submitBtn = formSurat.querySelector('button[type="submit"]');
+    if (submitBtn) submitBtn.textContent = "Kirim Pengajuan";
+  }
+  const batalBtn = document.getElementById("btnBatalEditSurat");
+  if (batalBtn) batalBtn.classList.add("hidden");
+};
+
+window.hapusSurat = async function(id) {
+  if (!supabaseClient) return;
+  if (!bolehHapusSurat()) {
+    alert("Akses ditolak. Hanya Ketua, Sekretaris, atau Bendahara yang dapat menghapus riwayat surat.");
+    return;
+  }
+
+  const konfirmasi = confirm("Yakin ingin menghapus riwayat surat ini?");
+  if (!konfirmasi) return;
+
+  const { error } = await supabaseClient
+    .from("surat")
+    .delete()
+    .eq("id", id);
+
+  if (error) {
+    alert("Gagal menghapus surat: " + error.message);
+  } else {
+    if (String(editSuratId) === String(id)) resetFormSurat();
+    muatSurat();
+  }
+};
 
 window.verifikasiSurat = async function(id, statusBaru) {
   if (!supabaseClient) return;
@@ -614,7 +751,6 @@ window.verifikasiSurat = async function(id, statusBaru) {
     return;
   }
 
-  const userObj = JSON.parse(localStorage.getItem("ert53_user"));
   const konfirmasi = confirm(`Ubah status surat ini menjadi "${statusBaru}"?`);
   if (!konfirmasi) return;
 
@@ -647,34 +783,55 @@ async function muatSurat() {
     return;
   }
 
-  if (!data || data.length === 0) {
+  daftarSuratCache = data || [];
+
+  if (daftarSuratCache.length === 0) {
     if (listSurat) listSurat.textContent = "Belum ada permohonan surat.";
     return;
   }
 
   const bisaVerifikasi = bolehVerifikasiSurat();
+  const bisaHapus = bolehHapusSurat();
 
   if (listSurat) {
-    listSurat.innerHTML = data.map(item => {
+    listSurat.innerHTML = daftarSuratCache.map(item => {
+      const bisaEditItem = bolehEditSurat(item);
       const statusText = item.status || "Menunggu";
       const isVerified = statusText.toLowerCase().includes("terverifikasi") || statusText.toLowerCase().includes("disetujui");
       const isDitolak = statusText.toLowerCase().includes("ditolak");
 
-      // Warna badge status
-      let badgeStyle = "background:#fef3c7;color:#92400e;"; // Kuning (Menunggu)
-      if (isVerified) badgeStyle = "background:#dcfce7;color:#166534;"; // Hijau (Terverifikasi)
-      if (isDitolak) badgeStyle = "background:#fee2e2;color:#991b1b;"; // Merah (Ditolak)
+      let badgeStyle = "background:#fef3c7;color:#92400e;";
+      if (isVerified) badgeStyle = "background:#dcfce7;color:#166534;";
+      if (isDitolak) badgeStyle = "background:#fee2e2;color:#991b1b;";
 
-      // Tampilkan tombol verifikasi hanya jika login sebagai Ketua, Sekretaris, atau Bendahara
-      const tombolAksi = (bisaVerifikasi && !isVerified) ? `
-        <div style="display:flex; gap:6px; margin-top:6px; justify-content:flex-end;">
-          <button type="button" onclick="verifikasiSurat(${item.id}, 'Terverifikasi')" style="background:#16a34a; color:white; border:none; border-radius:6px; padding:4px 10px; font-size:0.75rem; font-weight:600; cursor:pointer;">
-            ✓ Verifikasi
-          </button>
-          ${!isDitolak ? `
-          <button type="button" onclick="verifikasiSurat(${item.id}, 'Ditolak')" style="background:#ef4444; color:white; border:none; border-radius:6px; padding:4px 8px; font-size:0.75rem; cursor:pointer;">
-            Tolak
-          </button>` : ""}
+      const tombolVerifikasi = (bisaVerifikasi && !isVerified) ? `
+        <button type="button" onclick="verifikasiSurat(${item.id}, 'Terverifikasi')" style="background:#16a34a; color:white; border:none; border-radius:6px; padding:4px 10px; font-size:0.75rem; font-weight:600; cursor:pointer;">
+          ✓ Verifikasi
+        </button>
+        ${!isDitolak ? `
+        <button type="button" onclick="verifikasiSurat(${item.id}, 'Ditolak')" style="background:#dc2626; color:white; border:none; border-radius:6px; padding:4px 8px; font-size:0.75rem; cursor:pointer;">
+          Tolak
+        </button>` : ""}
+      ` : "";
+
+      const tombolEdit = bisaEditItem ? `
+        <button type="button" onclick="mulaiEditSurat(${item.id})" style="background:#f59e0b; color:white; border:none; border-radius:6px; padding:4px 8px; font-size:0.75rem; font-weight:600; cursor:pointer;">
+          Edit
+        </button>
+      ` : "";
+
+      const tombolHapus = bisaHapus ? `
+        <button type="button" onclick="hapusSurat(${item.id})" style="background:#ef4444; color:white; border:none; border-radius:6px; padding:4px 8px; font-size:0.75rem; font-weight:600; cursor:pointer;">
+          Hapus
+        </button>
+      ` : "";
+
+      const punyaAksi = tombolVerifikasi || tombolEdit || tombolHapus;
+      const blokTombol = punyaAksi ? `
+        <div style="display:flex; gap:6px; margin-top:6px; justify-content:flex-end; flex-wrap:wrap;">
+          ${tombolVerifikasi}
+          ${tombolEdit}
+          ${tombolHapus}
         </div>
       ` : "";
 
@@ -688,7 +845,7 @@ async function muatSurat() {
             <span style="font-size:0.75rem;${badgeStyle}padding:3px 8px;border-radius:6px;font-weight:600;display:inline-block;">
               ${escapeHtml(statusText)}
             </span>
-            ${tombolAksi}
+            ${blokTombol}
           </div>
         </div>
       `;
@@ -703,16 +860,60 @@ if (formSurat) {
     if (!supabaseClient) return;
     const nama = document.getElementById("suratNama").value.trim();
     const jenis = document.getElementById("suratJenis").value.trim();
+    const userObj = getCurrentUserSession();
 
-    const { error } = await supabaseClient
-      .from("surat")
-      .insert([{ nama, jenis, status: "Menunggu" }]);
+    if (editSuratId !== null) {
+      const targetItem = daftarSuratCache.find(s => String(s.id) === String(editSuratId));
+      if (!targetItem || !bolehEditSurat(targetItem)) {
+        alert("Akses ditolak. Warga hanya dapat mengedit data surat miliknya sendiri.");
+        return;
+      }
 
-    if (error) {
-      alert("Gagal mengirim surat: " + error.message);
+      const { error } = await supabaseClient
+        .from("surat")
+        .update({ nama, jenis })
+        .eq("id", editSuratId);
+
+      if (error) {
+        alert("Gagal memperbarui surat: " + error.message);
+      } else {
+        resetFormSurat();
+        muatSurat();
+      }
     } else {
-      formSurat.reset();
-      muatSurat();
+      const payloadBaru = {
+        nama,
+        jenis,
+        status: "Menunggu"
+      };
+      if (userObj && userObj.username) {
+        payloadBaru.pembuat_username = userObj.username;
+      }
+
+      const { error } = await supabaseClient
+        .from("surat")
+        .insert([payloadBaru]);
+
+      // Jika tabel belum memiliki kolom pembuat_username, fallback insert tanpa kolom tersebut
+      if (error && error.message && error.message.toLowerCase().includes("pembuat_username")) {
+        const retry = await supabaseClient
+          .from("surat")
+          .insert([{ nama, jenis, status: "Menunggu" }]);
+        if (retry.error) {
+          alert("Gagal mengirim surat: " + retry.error.message);
+          return;
+        }
+        resetFormSurat();
+        muatSurat();
+        return;
+      }
+
+      if (error) {
+        alert("Gagal mengirim surat: " + error.message);
+      } else {
+        resetFormSurat();
+        muatSurat();
+      }
     }
   });
 }
