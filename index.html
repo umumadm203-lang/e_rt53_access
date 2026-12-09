@@ -465,29 +465,27 @@
       Silakan klik <strong>Login</strong> di pojok kanan atas untuk membuka akses kamera CCTV.
     </div>
 
-    <div id="cctvMember" class="hidden">
-<!-- Form Pengisian Link Tiap Kamera (Khusus Pengurus) -->
-<div id="panelPengaturanCCTV" class="hidden" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; margin-bottom: 14px;">
-  <div style="font-size: 0.85rem; font-weight: 700; color: #0f172a; margin-bottom: 8px;">
-    ⚙️ Pengaturan Link Stream Realtime (4 Kamera)
-  </div>
-  <!-- isi form & tombol tetap sama -->
-</div>
-        <div id="formLinkKameraContainer" style="display: grid; gap: 8px;"></div>
-        <div style="display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap;">
-          <button type="button" onclick="simpanSemuaLinkCCTV()" class="btn-primary" style="background: #0f172a;">
-            💾 Simpan &amp; Terapkan Semua Link
-          </button>
-          <button type="button" onclick="resetLinkCCTV()" style="padding: 8px 12px; border-radius: 8px; border: 1px solid #cbd5e1; background: #ffffff; color: #334155; cursor: pointer; font-size: 0.82rem; font-weight: 600;">
-            ↩️ Reset Default
-          </button>
-        </div>
-        <div id="statusSimpanCCTV" style="font-size: 0.78rem; color: #16a34a; margin-top: 6px; min-height: 18px;"></div>
-      </div>
-
-      <!-- Grid 4 Kamera Aktif -->
-      <div id="gridKameraCCTV" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px;"></div>
+<div id="cctvMember" class="hidden">
+  <!-- Form Pengisian Link Tiap Kamera (Khusus Pengurus) -->
+  <div id="panelPengaturanCCTV" class="hidden" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; margin-bottom: 14px;">
+    <div style="font-size: 0.85rem; font-weight: 700; color: #0f172a; margin-bottom: 8px;">
+      ⚙️ Pengaturan Link Stream Realtime (4 Kamera)
     </div>
+    <div id="formLinkKameraContainer" style="display: grid; gap: 8px;"></div>
+    <div style="display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap;">
+      <button type="button" onclick="simpanSemuaLinkCCTV()" class="btn-primary" style="background: #0f172a;">
+        💾 Simpan &amp; Terapkan Semua Link
+      </button>
+      <button type="button" onclick="resetLinkCCTV()" style="padding: 8px 12px; border-radius: 8px; border: 1px solid #cbd5e1; background: #ffffff; color: #334155; cursor: pointer; font-size: 0.82rem; font-weight: 600;">
+        ↩️ Reset Default
+      </button>
+    </div>
+    <div id="statusSimpanCCTV" style="font-size: 0.78rem; color: #16a34a; margin-top: 6px; min-height: 18px;"></div>
+  </div>
+
+  <!-- Grid 4 Kamera Aktif -->
+  <div id="gridKameraCCTV" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px;"></div>
+</div>
   </div>
 </section>
   </main>
@@ -1744,7 +1742,6 @@ async function muatSemuaKameraCCTV() {
   subscribeRealtimeCCTV();
 }
 
-async function simpanSemuaLinkCCTV() {
 function bolehAturCCTV() {
   const userObj = getCurrentUserSession();
   return Boolean(userObj && ["ketua", "sekretaris", "bendahara"].includes(userObj.role));
@@ -1756,16 +1753,7 @@ async function simpanSemuaLinkCCTV() {
     return;
   }
   if (sedangMenyimpanCCTV) return;
-  // ... lanjutkan kode simpan seperti semula ...
-}
-
-async function resetLinkCCTV() {
-  if (!bolehAturCCTV()) {
-    alert("Akses ditolak. Hanya pengurus RT yang dapat mereset link CCTV.");
-    return;
-  }
-  // ... lanjutkan kode reset seperti semula ...
-}
+  sedangMenyimpanCCTV = true;
 
   const payload = dataKameraCCTV.map((cam, idx) => {
     const inputEl = document.getElementById(`inputLinkKamera${idx}`);
@@ -1789,7 +1777,6 @@ async function resetLinkCCTV() {
         .upsert(payload, { onConflict: "id" });
 
       if (error) throw error;
-
       setStatusCCTV("✅ Tersimpan di Supabase & tersinkronisasi realtime.", "#16a34a");
     } catch (err) {
       console.error("Error simpan CCTV ke Supabase:", err);
@@ -1803,6 +1790,11 @@ async function resetLinkCCTV() {
 }
 
 async function resetLinkCCTV() {
+  if (!bolehAturCCTV()) {
+    alert("Akses ditolak. Hanya pengurus RT yang dapat mereset link CCTV.");
+    return;
+  }
+
   const payload = DAFTAR_KAMERA_DEFAULT.map((k) => ({
     id: k.id,
     nama: k.nama,
