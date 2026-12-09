@@ -237,6 +237,28 @@
   </div>
 </div>
 
+     <!-- CHART INTERAKTIF RINGKASAN DATA BERANDA -->
+<div class="box" style="border-top-color: #1e293b;">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+    <h3 style="margin: 0; color: #0f172a;">📊 Grafik Ringkasan Data RT 53</h3>
+    <select id="filterChartMode" onchange="renderChartBeranda()" style="width: auto; padding: 4px 8px; font-size: 0.78rem;">
+      <option value="semua">Semua Data (3 Indikator)</option>
+      <option value="kas">Perbandingan Saldo Kas (Rp)</option>
+    </select>
+  </div>
+  
+  <!-- Tooltip / Info Interaktif saat bar diklik atau di-hover -->
+  <div id="chartTooltip" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 12px; font-size: 0.82rem; color: #334155; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center;">
+    <span>💡 Sentuh atau arahkan kursor ke batang grafik untuk melihat detail</span>
+    <strong id="chartSelectedVal" style="color: #991b1b;"></strong>
+  </div>
+
+  <!-- Canvas Chart -->
+  <div style="position: relative; width: 100%; height: 220px;">
+    <canvas id="canvasChartBeranda" style="width: 100%; height: 100%; display: block; cursor: pointer;"></canvas>
+  </div>
+</div> 
+      
       <div class="box">
         <h3>ℹ️ Informasi Layanan RT 53</h3>
         <p style="font-size: 0.86rem; line-height: 1.5; color: #475569;">
@@ -936,6 +958,8 @@ async function muatWarga() {
   }
   const daftar = data || [];
   if (dashTotalWarga) dashTotalWarga.textContent = `${daftar.length} KK / Warga`;
+  nilaiChartWarga = daftar.length;
+renderChartBeranda();
   if (daftar.length === 0) {
     if (listWarga) listWarga.textContent = "Belum ada data warga.";
     return;
@@ -1042,6 +1066,8 @@ async function muatKas() {
     else saldo -= nom;
   });
   if (dashSaldoKas) dashSaldoKas.textContent = formatRupiah(saldo);
+  nilaiChartKasUtama = saldo;
+renderChartBeranda();
   if (daftar.length === 0) {
     if (listKas) listKas.textContent = "Belum ada catatan transaksi kas RT.";
     return;
@@ -1162,6 +1188,8 @@ if (formKas) {
       if (dashSaldoPompa) dashSaldoPompa.textContent = formatRupiah(saldo);
       if (dashMasukPompa) dashMasukPompa.textContent = formatRupiah(masuk);
       if (dashKeluarPompa) dashKeluarPompa.textContent = formatRupiah(keluar);
+      nilaiChartKasPompa = saldo;
+renderChartBeranda();
 
       if (!tabelKasPompa) return;
       if (dataKasPompaCache.length === 0) {
@@ -1267,6 +1295,156 @@ if (formKas) {
       }
     };
 
+    // === 6. CHART INTERAKTIF BERANDA ===
+let nilaiChartWarga = 0;
+let nilaiChartKasUtama = 0;
+let nilaiChartKasPompa = 0;
+let barRects = []; // Menyimpan koordinat batang untuk interaksi klik/hover
+let activeBarIndex = -1;
+
+function renderChartBeranda() {
+  const canvas = document.getElementById("canvasChartBeranda");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+
+  // Sesuaikan resolusi tajam (Retina / High DPI)
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  canvas.width = rect.width * dpr;
+  canvas.height = rect.height * dpr;
+  ctx.scale(dpr, dpr);
+
+  const width = rect.width;
+  const height = rect.height;
+  ctx.clearRect(0, 0, width, height);
+
+  const mode = document.getElementById("filterChartMode")?.value || "semua";
+
+  // Siapkan dataset sesuai filter
+  let items = [
+    {
+      label: "Data Warga",
+      rawVal: nilaiChartWarga,
+      displayVal: `${nilaiChartWarga} KK/Jiwa`,
+      color: "#991b1b",
+      hoverColor: "#7f1d1d",
+      // Normalisasi tinggi visual jika digabung dengan nominal Rupiah
+      visualVal: mode === "semua" ? (nilaiChartWarga > 0 ? Math.max(nilaiChartWarga, 1) : 0) : 0
+    },
+    {
+      label: "Kas Utama RT",
+      rawVal: nilaiChartKasUtama,
+      displayVal: formatRupiah(nilaiChartKasUtama),
+      color: "#d97706",
+      hoverColor: "#b45309",
+      visualVal: Math.max(nilaiChartKasUtama, 0)
+    },
+    {
+      label: "Kas Pompanisasi",
+      rawVal: nilaiChartKasPompa,
+      displayVal: formatRupiah(nilaiChartKasPompa),
+      color: "#0284c7",
+      hoverColor: "#0369a1",
+      visualVal: Math.max(nilaiChartKasPompa, 0)
+    }
+  ];
+
+  if (mode === "kas") {
+    items = items.slice(1); // Hanya Kas Utama & Kas Pompanisasi
+  } else {
+    // Skala proporsional agar batang Data Warga tetap terlihat jelas di samping nominal jutaan Rupiah
+    const maxRupiah = Math.max(nilaiChartKasUtama, nilaiChartKasPompa, 1);
+    if (nilaiChartWarga > 0) {
+      items[0].visualVal = Math.max((nilaiChartWarga / 100) * maxRupiah * 0.6, maxRupiah * 0.18);
+    }
+  }
+
+  const maxVal = Math.max(...items.map(i => i.visualVal), 10);
+  const padTop = 28;
+  const padBottom = 34;
+  const padX = 20;
+  const chartHeight = height - padTop - padBottom;
+  const slotWidth = (width - padX * 2) / items.length;
+  const barWidth = Math.min(68, slotWidth * 0.55);
+
+  // Garis dasar (sumbu X)
+  ctx.strokeStyle = "#cbd5e1";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(padX, height - padBottom);
+  ctx.lineTo(width - padX, height - padBottom);
+  ctx.stroke();
+
+  barRects = [];
+
+  items.forEach((item, idx) => {
+    const barH = (item.visualVal / maxVal) * chartHeight;
+    const x = padX + idx * slotWidth + (slotWidth - barWidth) / 2;
+    const y = height - padBottom - barH;
+    const isHovered = idx === activeBarIndex;
+
+    barRects.push({ x, y, w: barWidth, h: Math.max(barH, 12), item, idx });
+
+    // Gambar Batang (Rounded Top)
+    ctx.fillStyle = isHovered ? item.hoverColor : item.color;
+    ctx.beginPath();
+    const r = Math.min(8, barH / 2);
+    ctx.moveTo(x, y + barH);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.lineTo(x + barWidth - r, y);
+    ctx.quadraticCurveTo(x + barWidth, y, x + barWidth, y + r);
+    ctx.lineTo(x + barWidth, y + barH);
+    ctx.closePath();
+    ctx.fill();
+
+    // Nilai singkat di atas batang
+    ctx.fillStyle = "#0f172a";
+    ctx.font = "bold 11px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    const shortText = item.label === "Data Warga"
+      ? `${item.rawVal} Warga`
+      : "Rp " + (item.rawVal >= 1000000
+          ? (item.rawVal / 1000000).toFixed(1) + "jt"
+          : (item.rawVal / 1000).toFixed(0) + "rb");
+    ctx.fillText(shortText, x + barWidth / 2, Math.max(y - 7, 14));
+
+    // Label Kategori di bawah sumbu X
+    ctx.fillStyle = isHovered ? "#0f172a" : "#475569";
+    ctx.font = isHovered ? "bold 12px system-ui, sans-serif" : "600 11px system-ui, sans-serif";
+    ctx.fillText(item.label, x + barWidth / 2, height - 12);
+  });
+}
+
+// Event Interaktif Hover & Klik pada Canvas
+const canvasEl = document.getElementById("canvasChartBeranda");
+if (canvasEl) {
+  function handleChartInteract(clientX, clientY) {
+    const rect = canvasEl.getBoundingClientRect();
+    const mx = clientX - rect.left;
+    const my = clientY - rect.top;
+
+    const hit = barRects.find(b => mx >= b.x && mx <= b.x + b.w && my >= b.y - 15 && my <= b.y + b.h);
+    const tooltipLabel = document.querySelector("#chartTooltip span");
+    const tooltipVal = document.getElementById("chartSelectedVal");
+
+    if (hit) {
+      if (activeBarIndex !== hit.idx) {
+        activeBarIndex = hit.idx;
+        renderChartBeranda();
+      }
+      if (tooltipLabel) tooltipLabel.textContent = `📌 ${hit.item.label}:`;
+      if (tooltipVal) tooltipVal.textContent = hit.item.displayVal;
+    } else if (activeBarIndex !== -1) {
+      activeBarIndex = -1;
+      renderChartBeranda();
+    }
+  }
+
+  canvasEl.addEventListener("mousemove", (e) => handleChartInteract(e.clientX, e.clientY));
+  canvasEl.addEventListener("click", (e) => handleChartInteract(e.clientX, e.clientY));
+  window.addEventListener("resize", renderChartBeranda);
+}
     // === INISIALISASI & REALTIME SUBSCRIPTION ===
     if (supabaseClient) {
       muatBanner();
