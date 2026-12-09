@@ -517,7 +517,10 @@ muatKas();
   if (navPompa) navPompa.classList.toggle("hidden", !isPompanisasiAccess);
   if (cctvGuest) cctvGuest.classList.toggle("hidden", !!userObj);
   if (cctvMember) cctvMember.classList.toggle("hidden", !userObj);
-
+  if (adminWargaBox) adminWargaBox.classList.toggle("hidden", !isPengurus);
+  if (adminKasBox) adminKasBox.classList.toggle("hidden", !isPengurus);
+  muatKas();
+  muatSurat(); // <-- Tambahkan baris ini
   sinkronkanPanelBannerKetua(userObj);
 }
 
@@ -594,58 +597,125 @@ if (formBannerKetua) {
   });
 }
 
-    // === 2. DATA SURAT ===
-    async function muatSurat() {
-      const listSurat = document.getElementById("listSurat");
-      if (!supabaseClient) {
-        if (listSurat) listSurat.textContent = "Database belum terhubung.";
-        return;
-      }
-      const { data, error } = await supabaseClient
-        .from("surat")
-        .select("*")
-        .order("id", { ascending: false });
+// === 2. DATA SURAT ===
+function bolehVerifikasiSurat() {
+  try {
+    const userObj = JSON.parse(localStorage.getItem("ert53_user"));
+    return Boolean(userObj && ["ketua", "sekretaris", "bendahara"].includes(userObj.role));
+  } catch (_) {
+    return false;
+  }
+}
 
-      if (error) {
-        if (listSurat) listSurat.textContent = "Gagal memuat surat: " + error.message;
-        return;
-      }
-      if (!data || data.length === 0) {
-        if (listSurat) listSurat.textContent = "Belum ada permohonan surat.";
-        return;
-      }
-      if (listSurat) {
-        listSurat.innerHTML = data.map(item => `
-          <div class="list-item">
-            <div>
-              <strong>${escapeHtml(item.nama || item.pemohon || "-")}</strong><br/>
-              <span style="font-size:0.8rem;color:#64748b;">${escapeHtml(item.jenis || item.keperluan || "-")}</span>
-            </div>
-            <span style="font-size:0.75rem;background:#fef3c7;color:#92400e;padding:3px 8px;border-radius:6px;font-weight:600;">
-              ${escapeHtml(item.status || "Diproses")}
-            </span>
+window.verifikasiSurat = async function(id, statusBaru) {
+  if (!supabaseClient) return;
+  if (!bolehVerifikasiSurat()) {
+    alert("Akses ditolak. Hanya Ketua, Sekretaris, atau Bendahara yang dapat memverifikasi.");
+    return;
+  }
+
+  const userObj = JSON.parse(localStorage.getItem("ert53_user"));
+  const konfirmasi = confirm(`Ubah status surat ini menjadi "${statusBaru}"?`);
+  if (!konfirmasi) return;
+
+  const { error } = await supabaseClient
+    .from("surat")
+    .update({ status: statusBaru })
+    .eq("id", id);
+
+  if (error) {
+    alert("Gagal memverifikasi surat: " + error.message);
+  } else {
+    muatSurat();
+  }
+};
+
+async function muatSurat() {
+  const listSurat = document.getElementById("listSurat");
+  if (!supabaseClient) {
+    if (listSurat) listSurat.textContent = "Database belum terhubung.";
+    return;
+  }
+
+  const { data, error } = await supabaseClient
+    .from("surat")
+    .select("*")
+    .order("id", { ascending: false });
+
+  if (error) {
+    if (listSurat) listSurat.textContent = "Gagal memuat surat: " + error.message;
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    if (listSurat) listSurat.textContent = "Belum ada permohonan surat.";
+    return;
+  }
+
+  const bisaVerifikasi = bolehVerifikasiSurat();
+
+  if (listSurat) {
+    listSurat.innerHTML = data.map(item => {
+      const statusText = item.status || "Menunggu";
+      const isVerified = statusText.toLowerCase().includes("terverifikasi") || statusText.toLowerCase().includes("disetujui");
+      const isDitolak = statusText.toLowerCase().includes("ditolak");
+
+      // Warna badge status
+      let badgeStyle = "background:#fef3c7;color:#92400e;"; // Kuning (Menunggu)
+      if (isVerified) badgeStyle = "background:#dcfce7;color:#166534;"; // Hijau (Terverifikasi)
+      if (isDitolak) badgeStyle = "background:#fee2e2;color:#991b1b;"; // Merah (Ditolak)
+
+      // Tampilkan tombol verifikasi hanya jika login sebagai Ketua, Sekretaris, atau Bendahara
+      const tombolAksi = (bisaVerifikasi && !isVerified) ? `
+        <div style="display:flex; gap:6px; margin-top:6px; justify-content:flex-end;">
+          <button type="button" onclick="verifikasiSurat(${item.id}, 'Terverifikasi')" style="background:#16a34a; color:white; border:none; border-radius:6px; padding:4px 10px; font-size:0.75rem; font-weight:600; cursor:pointer;">
+            ✓ Verifikasi
+          </button>
+          ${!isDitolak ? `
+          <button type="button" onclick="verifikasiSurat(${item.id}, 'Ditolak')" style="background:#ef4444; color:white; border:none; border-radius:6px; padding:4px 8px; font-size:0.75rem; cursor:pointer;">
+            Tolak
+          </button>` : ""}
+        </div>
+      ` : "";
+
+      return `
+        <div class="list-item" style="align-items:flex-start;">
+          <div>
+            <strong>${escapeHtml(item.nama || item.pemohon || "-")}</strong><br/>
+            <span style="font-size:0.8rem;color:#64748b;">${escapeHtml(item.jenis || item.keperluan || "-")}</span>
           </div>
-        `).join("");
-      }
-    }
+          <div style="text-align:right;">
+            <span style="font-size:0.75rem;${badgeStyle}padding:3px 8px;border-radius:6px;font-weight:600;display:inline-block;">
+              ${escapeHtml(statusText)}
+            </span>
+            ${tombolAksi}
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+}
 
-    const formSurat = document.getElementById("formSurat");
-    if (formSurat) {
-      formSurat.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        if (!supabaseClient) return;
-        const nama = document.getElementById("suratNama").value.trim();
-        const jenis = document.getElementById("suratJenis").value.trim();
+const formSurat = document.getElementById("formSurat");
+if (formSurat) {
+  formSurat.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!supabaseClient) return;
+    const nama = document.getElementById("suratNama").value.trim();
+    const jenis = document.getElementById("suratJenis").value.trim();
 
-        const { error } = await supabaseClient.from("surat").insert([{ nama, jenis, status: "Menunggu" }]);
-        if (error) {
-          alert("Gagal mengirim surat: " + error.message);
-        } else {
-          formSurat.reset();
-          muatSurat();
-        }
-      });
+    const { error } = await supabaseClient
+      .from("surat")
+      .insert([{ nama, jenis, status: "Menunggu" }]);
+
+    if (error) {
+      alert("Gagal mengirim surat: " + error.message);
+    } else {
+      formSurat.reset();
+      muatSurat();
     }
+  });
+}
 
 // === 3. DATA WARGA ===
 async function muatWarga() {
