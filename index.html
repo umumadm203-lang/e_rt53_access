@@ -28,6 +28,59 @@
     transform: scale(0.8);
   }
 }
+   .cctv-card {
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #0f172a;
+  color: #ffffff;
+}
+
+.cctv-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 10px;
+  background: #1e293b;
+  font-size: 0.8rem;
+}
+
+.cctv-status-aktif {
+  color: #4ade80;
+  font-weight: 700;
+  font-size: 0.75rem;
+}
+
+.cctv-viewport {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #020617;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.cctv-viewport video,
+.cctv-viewport iframe,
+.cctv-viewport img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border: 0;
+  display: block;
+}
+
+.cctv-footer {
+  padding: 6px 10px;
+  background: #1e293b;
+  font-size: 0.72rem;
+  color: #cbd5e1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+} 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
     body { background: #f8fafc; color: #1e293b; padding-bottom: 80px; }
     .hidden { display: none !important; }
@@ -398,21 +451,43 @@
       </div>
     </section>
 
-    <!-- CCTV -->
-    <section id="page-cctv" class="tab-page">
-      <div class="box">
-        <h3>📹 Pantauan CCTV Lingkungan (4 Kamera Aktif)</h3>
-        <div id="cctvGuest" class="banner-info">
-          Silakan klik <strong>Login</strong> di pojok kanan atas untuk membuka akses kamera CCTV.
+<!-- CCTV (4 KAMERA AKTIF + PENGATURAN LINK) -->
+<section id="page-cctv" class="tab-page">
+  <div class="box">
+    <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;">
+      <h3 style="margin: 0;">📹 Pantauan CCTV Lingkungan (4 Kamera Aktif)</h3>
+      <button type="button" onclick="muatSemuaKameraCCTV()" style="padding: 6px 10px; border-radius: 8px; border: 1px solid #cbd5e1; background: #f8fafc; cursor: pointer; font-size: 0.8rem; font-weight: 600;">
+        🔄 Muat Ulang Semua
+      </button>
+    </div>
+
+    <div id="cctvGuest" class="banner-info">
+      Silakan klik <strong>Login</strong> di pojok kanan atas untuk membuka akses kamera CCTV.
+    </div>
+
+    <div id="cctvMember" class="hidden">
+      <!-- Form Pengisian Link Tiap Kamera -->
+      <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; margin-bottom: 14px;">
+        <div style="font-size: 0.85rem; font-weight: 700; color: #0f172a; margin-bottom: 8px;">
+          ⚙️ Pengaturan Link Stream Realtime (4 Kamera)
         </div>
-        <div id="cctvMember" class="hidden">
-          <div class="list-item"><strong>Kamera 01 - Gang Selatan RT 53</strong><span style="color:#16a34a;font-weight:700;">● ONLINE</span></div>
-          <div class="list-item"><strong>Kamera 02 - Gang Timur RT 53</strong><span style="color:#16a34a;font-weight:700;">● ONLINE</span></div>
-          <div class="list-item"><strong>Kamera 03 - Gang Utara RT 53</strong><span style="color:#16a34a;font-weight:700;">● ONLINE</span></div>
-          <div class="list-item"><strong>Kamera 04 - Gang Tengah RT 53</strong><span style="color:#16a34a;font-weight:700;">● ONLINE</span></div>
+        <div id="formLinkKameraContainer" style="display: grid; gap: 8px;"></div>
+        <div style="display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap;">
+          <button type="button" onclick="simpanSemuaLinkCCTV()" class="btn-primary" style="background: #0f172a;">
+            💾 Simpan &amp; Terapkan Semua Link
+          </button>
+          <button type="button" onclick="resetLinkCCTV()" style="padding: 8px 12px; border-radius: 8px; border: 1px solid #cbd5e1; background: #ffffff; color: #334155; cursor: pointer; font-size: 0.82rem; font-weight: 600;">
+            ↩️ Reset Default
+          </button>
         </div>
+        <div id="statusSimpanCCTV" style="font-size: 0.78rem; color: #16a34a; margin-top: 6px; min-height: 18px;"></div>
       </div>
-    </section>
+
+      <!-- Grid 4 Kamera Aktif -->
+      <div id="gridKameraCCTV" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px;"></div>
+    </div>
+  </div>
+</section>
   </main>
 
   <!-- Footer Navigasi Bawah -->
@@ -1486,6 +1561,302 @@ if (canvasEl) {
         .on("postgres_changes", { event: "*", schema: "public", table: "kas_pompanisasi" }, muatKasPompanisasi)
         .subscribe();
     }
+// === 7. CCTV LINGKUNGAN (4 KAMERA AKTIF + SUPABASE REALTIME) ===
+const STORAGE_KEY_CCTV = "rt53_cctv_links_v1";
+const TABEL_CCTV_SUPABASE = "cctv_cameras";
+
+const DAFTAR_KAMERA_DEFAULT = [
+  { id: 1, nama: "Kamera 01 - Gang Selatan RT 53", url: "" },
+  { id: 2, nama: "Kamera 02 - Gang Timur RT 53", url: "" },
+  { id: 3, nama: "Kamera 03 - Gang Tengah RT 53", url: "" },
+  { id: 4, nama: "Kamera 04 - Gang Utara RT 53", url: "" }
+];
+
+let dataKameraCCTV = [];
+let cctvRealtimeChannel = null;
+let sedangMenyimpanCCTV = false;
+
+function normalisasiDataKamera(rows) {
+  const mapById = new Map();
+  if (Array.isArray(rows)) {
+    rows.forEach((r) => {
+      const idNum = Number(r.id);
+      if (idNum >= 1 && idNum <= 4) {
+        mapById.set(idNum, {
+          id: idNum,
+          nama: r.nama || DAFTAR_KAMERA_DEFAULT[idNum - 1].nama,
+          url: (r.url || "").trim()
+        });
+      }
+    });
+  }
+
+  return DAFTAR_KAMERA_DEFAULT.map((def) => mapById.get(def.id) || { ...def });
+}
+
+function ambilCacheLokalCCTV() {
+  try {
+    const tersimpan = localStorage.getItem(STORAGE_KEY_CCTV);
+    if (tersimpan) {
+      return normalisasiDataKamera(JSON.parse(tersimpan));
+    }
+  } catch (err) {
+    console.warn("Gagal membaca cache lokal CCTV:", err);
+  }
+  return DAFTAR_KAMERA_DEFAULT.map((k) => ({ ...k }));
+}
+
+function simpanCacheLokalCCTV(list) {
+  try {
+    localStorage.setItem(STORAGE_KEY_CCTV, JSON.stringify(list));
+  } catch (err) {
+    console.warn("Gagal menyimpan cache lokal CCTV:", err);
+  }
+}
+
+function setStatusCCTV(pesan, warna = "#16a34a") {
+  const statusEl = document.getElementById("statusSimpanCCTV");
+  if (!statusEl) return;
+  statusEl.style.color = warna;
+  statusEl.textContent = pesan;
+}
+
+function renderFormLinkKamera() {
+  const container = document.getElementById("formLinkKameraContainer");
+  if (!container) return;
+
+  // Jangan timpa ketikan user jika input sedang fokus
+  const activeId = document.activeElement ? document.activeElement.id : "";
+
+  container.innerHTML = dataKameraCCTV
+    .map(
+      (cam, idx) => `
+      <div style="display: flex; flex-direction: column; gap: 4px;">
+        <label for="inputLinkKamera${idx}" style="font-size: 0.78rem; font-weight: 600; color: #334155;">
+          ${cam.nama}
+        </label>
+        <input
+          type="url"
+          id="inputLinkKamera${idx}"
+          value="${cam.url || ""}"
+          placeholder="Masukkan link stream / video / iframe kamera ${cam.id} (https://...)"
+          style="width: 100%; padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.82rem; box-sizing: border-box;"
+        />
+      </div>
+    `
+    )
+    .join("");
+
+  if (activeId && activeId.startsWith("inputLinkKamera")) {
+    const el = document.getElementById(activeId);
+    if (el) el.focus();
+  }
+}
+
+function renderPlayerMedia(url, namaKamera) {
+  const bersih = (url || "").trim();
+  if (!bersih) {
+    return `
+      <div style="text-align: center; padding: 12px; color: #94a3b8; font-size: 0.78rem;">
+        <div style="font-weight: 600; margin-bottom: 4px;">Link belum diisi</div>
+        <div>Isi URL stream pada pengaturan di atas untuk menayangkan ${namaKamera}.</div>
+      </div>
+    `;
+  }
+
+  const lower = bersih.toLowerCase();
+  const isVideoFile =
+    lower.endsWith(".mp4") ||
+    lower.endsWith(".webm") ||
+    lower.endsWith(".ogg") ||
+    lower.includes(".m3u8");
+
+  if (isVideoFile) {
+    const cacheBuster = bersih.includes("?")
+      ? `${bersih}&_t=${Date.now()}`
+      : `${bersih}?_t=${Date.now()}`;
+    return `
+      <video src="${cacheBuster}" autoplay muted playsinline controls loop></video>
+    `;
+  }
+
+  return `
+    <iframe src="${bersih}" title="${namaKamera}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+  `;
+}
+
+function tampilkanGridCCTV() {
+  const grid = document.getElementById("gridKameraCCTV");
+  if (!grid) return;
+
+  grid.innerHTML = dataKameraCCTV
+    .map(
+      (cam) => `
+      <div class="cctv-card">
+        <div class="cctv-header">
+          <strong style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 72%;">${cam.nama}</strong>
+          <span class="cctv-status-aktif">● AKTIF</span>
+        </div>
+        <div class="cctv-viewport">
+          ${renderPlayerMedia(cam.url, cam.nama)}
+        </div>
+        <div class="cctv-footer" title="${cam.url || "Belum ada link"}">
+          ${cam.url ? cam.url : "URL belum diatur"}
+        </div>
+      </div>
+    `
+    )
+    .join("");
+}
+
+async function muatSemuaKameraCCTV() {
+  if (!dataKameraCCTV.length) {
+    dataKameraCCTV = ambilCacheLokalCCTV();
+  }
+
+  if (typeof supabaseClient !== "undefined" && supabaseClient) {
+    try {
+      const { data, error } = await supabaseClient
+        .from(TABEL_CCTV_SUPABASE)
+        .select("id, nama, url, updated_at")
+        .order("id", { ascending: true });
+
+      if (error) throw error;
+
+      if (Array.isArray(data) && data.length > 0) {
+        dataKameraCCTV = normalisasiDataKamera(data);
+        simpanCacheLokalCCTV(dataKameraCCTV);
+      }
+    } catch (err) {
+      console.warn("Gagal mengambil data CCTV dari Supabase, memakai cache lokal:", err);
+      setStatusCCTV("⚠️ Gagal memuat dari Supabase, menampilkan data lokal.", "#d97706");
+    }
+  }
+
+  renderFormLinkKamera();
+  tampilkanGridCCTV();
+  subscribeRealtimeCCTV();
+}
+
+async function simpanSemuaLinkCCTV() {
+  if (sedangMenyimpanCCTV) return;
+  sedangMenyimpanCCTV = true;
+
+  const payload = dataKameraCCTV.map((cam, idx) => {
+    const inputEl = document.getElementById(`inputLinkKamera${idx}`);
+    return {
+      id: cam.id,
+      nama: cam.nama,
+      url: inputEl ? inputEl.value.trim() : (cam.url || "").trim(),
+      updated_at: new Date().toISOString()
+    };
+  });
+
+  dataKameraCCTV = payload;
+  simpanCacheLokalCCTV(dataKameraCCTV);
+  tampilkanGridCCTV();
+
+  if (typeof supabaseClient !== "undefined" && supabaseClient) {
+    try {
+      setStatusCCTV("⏳ Menyimpan link 4 kamera ke Supabase...", "#0284c7");
+      const { error } = await supabaseClient
+        .from(TABEL_CCTV_SUPABASE)
+        .upsert(payload, { onConflict: "id" });
+
+      if (error) throw error;
+
+      setStatusCCTV("✅ Tersimpan di Supabase & tersinkronisasi realtime.", "#16a34a");
+    } catch (err) {
+      console.error("Error simpan CCTV ke Supabase:", err);
+      setStatusCCTV("❌ Gagal simpan ke Supabase. Tersimpan sementara di perangkat ini.", "#dc2626");
+    }
+  } else {
+    setStatusCCTV("✅ Tersimpan di perangkat ini (Supabase belum terhubung).", "#16a34a");
+  }
+
+  sedangMenyimpanCCTV = false;
+}
+
+async function resetLinkCCTV() {
+  const payload = DAFTAR_KAMERA_DEFAULT.map((k) => ({
+    id: k.id,
+    nama: k.nama,
+    url: "",
+    updated_at: new Date().toISOString()
+  }));
+
+  dataKameraCCTV = payload;
+  simpanCacheLokalCCTV(dataKameraCCTV);
+  renderFormLinkKamera();
+  tampilkanGridCCTV();
+
+  if (typeof supabaseClient !== "undefined" && supabaseClient) {
+    try {
+      const { error } = await supabaseClient
+        .from(TABEL_CCTV_SUPABASE)
+        .upsert(payload, { onConflict: "id" });
+
+      if (error) throw error;
+      setStatusCCTV("↩️ Link 4 kamera direset dan disinkronkan ke Supabase.", "#16a34a");
+    } catch (err) {
+      console.warn("Gagal reset di Supabase:", err);
+      setStatusCCTV("↩️ Link kamera direset di perangkat ini.", "#d97706");
+    }
+  } else {
+    setStatusCCTV("↩️ Link kamera dikembalikan ke kosong/default.", "#16a34a");
+  }
+}
+
+function subscribeRealtimeCCTV() {
+  if (
+    typeof supabaseClient === "undefined" ||
+    !supabaseClient ||
+    typeof supabaseClient.channel !== "function"
+  ) {
+    return;
+  }
+
+  if (cctvRealtimeChannel) return;
+
+  cctvRealtimeChannel = supabaseClient
+    .channel("rt53-cctv-realtime")
+    .on(
+      "postgres_changes",
+      {
+        event: "*",
+        schema: "public",
+        table: TABEL_CCTV_SUPABASE
+      },
+      (payload) => {
+        if (sedangMenyimpanCCTV) return;
+
+        const row = payload.new || payload.old;
+        if (!row || !row.id) return;
+
+        const idNum = Number(row.id);
+        const idx = dataKameraCCTV.findIndex((c) => Number(c.id) === idNum);
+        if (idx !== -1) {
+          dataKameraCCTV[idx] = {
+            id: idNum,
+            nama: row.nama || dataKameraCCTV[idx].nama,
+            url: payload.eventType === "DELETE" ? "" : (row.url || "").trim()
+          };
+          simpanCacheLokalCCTV(dataKameraCCTV);
+          renderFormLinkKamera();
+          tampilkanGridCCTV();
+          setStatusCCTV(`🔄 Link ${dataKameraCCTV[idx].nama} diperbarui realtime.`, "#0284c7");
+        }
+      }
+    )
+    .subscribe();
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  dataKameraCCTV = ambilCacheLokalCCTV();
+  renderFormLinkKamera();
+  tampilkanGridCCTV();
+  muatSemuaKameraCCTV();
+});
   </script>
 </body>
 </html>
