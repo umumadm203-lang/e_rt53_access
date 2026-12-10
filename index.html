@@ -358,15 +358,24 @@
       </div>
     </section>
 
-    <!-- WARGA -->
+<!-- WARGA -->
     <section id="page-warga" class="tab-page">
       <div id="adminWargaBox" class="box hidden">
         <h3>➕ Tambah Data Warga (Pengurus)</h3>
         <form id="formWarga" class="form-grid">
           <input type="text" id="wargaNama" placeholder="Nama Kepala Keluarga / Warga" required />
           <input type="text" id="wargaAlamat" placeholder="Nomor Rumah / Blok" required />
+          <div id="wargaKeteranganWrap" class="hidden">
+            <input type="text" id="wargaKeterangan" placeholder="Keterangan Khusus (Ketua / Sekretaris / Bendahara / Admin Pompanisasi)" style="color: #dc2626; font-weight: 600;" />
+          </div>
           <button type="submit" class="btn-primary">Simpan Data Warga</button>
         </form>
+      </div>
+      <div class="box">
+        <h3>👥 Daftar Warga RT 53</h3>
+        <div id="listWarga">Memuat data warga...</div>
+      </div>
+    </section>
       </div>
       <div class="box">
         <h3>👥 Daftar Warga RT 53</h3>
@@ -610,21 +619,22 @@ window.bukaTabPompanisasi = function() {
       const isKetua = Boolean(userObj && userObj.role === "ketua");
       if (panelBanner) panelBanner.classList.toggle("hidden", !isKetua);
     }
-
 function updateAuthUI(userObj) {
   const isPengurus = Boolean(userObj && ["ketua", "sekretaris", "bendahara"].includes(userObj.role));
   const isPompanisasiAccess = Boolean(userObj && ["ketua", "pompanisasi"].includes(userObj.role));
+  const canEditWarga = Boolean(userObj && ["ketua", "sekretaris", "bendahara", "pompanisasi"].includes(userObj.role));
 
   const subHeader = document.getElementById("subHeader");
   const adminWargaBox = document.getElementById("adminWargaBox");
+  const wargaKeteranganWrap = document.getElementById("wargaKeteranganWrap");
   const adminKasBox = document.getElementById("adminKasBox");
   const sectionPompanisasi = document.getElementById("sectionPompanisasi");
-  const btnKelolaPompaDash = document.getElementById("btnKelolaPompaDash"); // <-- Ubah baris ini
+  const btnKelolaPompaDash = document.getElementById("btnKelolaPompaDash");
   const navPompa = document.getElementById("navPompa");
   const cctvGuest = document.getElementById("cctvGuest");
   const cctvMember = document.getElementById("cctvMember");
-  const navKas = document.getElementById("navKas");
   const panelPengaturanCCTV = document.getElementById("panelPengaturanCCTV");
+
   if (panelPengaturanCCTV) {
     panelPengaturanCCTV.classList.toggle("hidden", !isPengurus);
   }
@@ -634,18 +644,16 @@ function updateAuthUI(userObj) {
   }
   if (btnLoginModal) btnLoginModal.classList.toggle("hidden", !!userObj);
   if (btnLogout) btnLogout.classList.toggle("hidden", !userObj);
-  if (adminWargaBox) adminWargaBox.classList.toggle("hidden", !isPengurus);
+  if (adminWargaBox) adminWargaBox.classList.toggle("hidden", !canEditWarga);
+  if (wargaKeteranganWrap) wargaKeteranganWrap.classList.toggle("hidden", !canEditWarga);
   if (adminKasBox) adminKasBox.classList.toggle("hidden", !isPengurus);
-muatKas();
+  muatKas();
   if (sectionPompanisasi) sectionPompanisasi.classList.toggle("hidden", !isPompanisasiAccess);
-  if (btnKelolaPompaDash) btnKelolaPompaDash.classList.toggle("hidden", !isPompanisasiAccess); // <-- Ubah baris ini
+  if (btnKelolaPompaDash) btnKelolaPompaDash.classList.toggle("hidden", !isPompanisasiAccess);
   if (navPompa) navPompa.classList.toggle("hidden", !isPompanisasiAccess);
   if (cctvGuest) cctvGuest.classList.toggle("hidden", !!userObj);
   if (cctvMember) cctvMember.classList.toggle("hidden", !userObj);
-  if (adminWargaBox) adminWargaBox.classList.toggle("hidden", !isPengurus);
-  if (adminKasBox) adminKasBox.classList.toggle("hidden", !isPengurus);
-  muatKas();
-  muatSurat(); // <-- Tambahkan baris ini
+  muatSurat();
   sinkronkanPanelBannerKetua(userObj);
 }
 
@@ -1056,25 +1064,29 @@ async function muatWarga() {
     .select("*")
     .order("id", { ascending: false });
   if (error) {
-    if (listWarga) listWarga.textContent = "Gagal memuat warga: " + error.message;
-    return;
-  }
-  const daftar = data || [];
-  if (dashTotalWarga) dashTotalWarga.textContent = `${daftar.length} KK / Warga`;
-  nilaiChartWarga = daftar.length;
-renderChartBeranda();
-  if (daftar.length === 0) {
-    if (listWarga) listWarga.textContent = "Belum ada data warga.";
-    return;
-  }
-  if (listWarga) {
+   if (listWarga) {
     listWarga.innerHTML = daftar.map(w => `
       <div class="list-item">
-        <strong>${escapeHtml(w.nama || "-")}</strong>
-        <span style="color:#64748b;font-size:0.82rem;">${escapeHtml(w.blok || w.alamat || "-")}</span>
+        <div>
+          <strong>${escapeHtml(w.nama || "-")}</strong>
+          <span style="color:#64748b;font-size:0.82rem;display:block;">${escapeHtml(w.blok || w.alamat || "-")}</span>
+          ${w.keterangan ? `<span style="color:#dc2626;font-size:0.82rem;font-weight:600;display:block;margin-top:3px;">${escapeHtml(w.keterangan)}</span>` : ""}
+        </div>
       </div>
     `).join("");
   }
+}
+
+const ROLE_KETERANGAN_WARGA = ["ketua", "sekretaris", "bendahara", "admin pompanisasi", "admin_pompanisasi", "pompanisasi"];
+
+function cekAksesKeteranganWarga(roleRaw) {
+  const roleNorm = String(roleRaw || "").trim().toLowerCase();
+  const boleh = ROLE_KETERANGAN_WARGA.includes(roleNorm);
+  const wrap = document.getElementById("wargaKeteranganWrap");
+  const input = document.getElementById("wargaKeterangan");
+  if (wrap) wrap.classList.toggle("hidden", !boleh);
+  if (input && !boleh) input.value = "";
+  return boleh;
 }
 
 const formWarga = document.getElementById("formWarga");
@@ -1082,11 +1094,46 @@ if (formWarga) {
   formWarga.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (!supabaseClient) return;
+
+    // Ambil dan validasi sesi user langsung dari localStorage
+    let activeUser = null;
+    try {
+      activeUser = JSON.parse(localStorage.getItem("ert53_user") || "null");
+    } catch (err) {
+      activeUser = null;
+    }
+
+    const allowedRoles = ["ketua", "sekretaris", "bendahara", "pompanisasi"];
+    const userRole = String(activeUser?.role || "").trim().toLowerCase();
+    const canAddKeterangan = allowedRoles.includes(userRole);
+
     const nama = document.getElementById("wargaNama").value.trim();
     const nilaiAlamat = document.getElementById("wargaAlamat").value.trim();
+    const inputKet = document.getElementById("wargaKeterangan");
+    const keterangan = (canAddKeterangan && inputKet) ? inputKet.value.trim() : "";
+
+    const payloadWarga = {
+      nama,
+      blok: nilaiAlamat
+    };
+
+    if (canAddKeterangan && keterangan) {
+      payloadWarga.keterangan = keterangan;
+    }
+
     const { error } = await supabaseClient
       .from("warga")
-      .insert([{ nama, blok: nilaiAlamat }]);
+      .insert([payloadWarga]);
+
+    if (error) {
+      alert("Gagal menambah warga: " + error.message);
+    } else {
+      formWarga.reset();
+      muatWarga();
+    }
+  });
+}
+    .insert([{ nama, blok: nilaiAlamat }]);
     if (error) {
       alert("Gagal menambah warga: " + error.message);
     } else {
