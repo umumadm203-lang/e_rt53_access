@@ -358,38 +358,21 @@
       </div>
     </section>
 
-<!-- WARGA -->
-<section id="page-warga" class="tab-page">
-  <div id="form-warga-pengurus" class="box" style="display: none;">
-    <h3>Kelola Data Warga (Pengurus)</h3>
-    <input type="hidden" id="edit-warga-id" />
-    <div class="form-grid">
-      <input type="text" id="input-nama-warga" placeholder="Nama Kepala Keluarga / Warga" required />
-      <input type="text" id="input-alamat-warga" placeholder="Nomor Rumah / Blok" required />
-      <input type="text" id="input-keterangan-warga" placeholder="Keterangan (Misal: Pemilik, Kontrak, Kosong)" />
-      <button type="button" id="btn-simpan-warga" class="btn-primary" onclick="simpanDataWarga()">Simpan Data Warga</button>
-    </div>
-    <div id="aksi-pengurus-warga" style="display: flex; gap: 8px; margin-top: 8px;">
-      <button type="button" id="btn-mode-edit" onclick="batalEditWarga()" style="background-color: #f59e0b; color: white; border: none; border-radius: 8px; padding: 8px 12px; cursor: pointer; flex: 1; display: none;">
-        Batal Edit
-      </button>
-      <button type="button" id="btn-hapus-warga" onclick="hapusDataWargaTerpilih()" style="background-color: #dc2626; color: white; border: none; border-radius: 8px; padding: 8px 12px; cursor: pointer; flex: 1; display: none;">
-        Hapus Data Ini
-      </button>
-    </div>
-  </div>
-
-  <div class="box">
-    <h3>Daftar Warga RT 53</h3>
-    <div id="list-warga">Memuat data warga...</div>
-  </div>
-</section>
-
-<!-- Daftar Warga -->
-<div class="card">
-  <h3>👥 Daftar Warga RT 53</h3>
-  <div id="list-warga"></div>
-</div>
+    <!-- WARGA -->
+    <section id="page-warga" class="tab-page">
+      <div id="adminWargaBox" class="box hidden">
+        <h3>➕ Tambah Data Warga (Pengurus)</h3>
+        <form id="formWarga" class="form-grid">
+          <input type="text" id="wargaNama" placeholder="Nama Kepala Keluarga / Warga" required />
+          <input type="text" id="wargaAlamat" placeholder="Nomor Rumah / Blok" required />
+          <button type="submit" class="btn-primary">Simpan Data Warga</button>
+        </form>
+      </div>
+      <div class="box">
+        <h3>👥 Daftar Warga RT 53</h3>
+        <div id="listWarga">Memuat data warga...</div>
+      </div>
+    </section>
 
    <!-- KAS RT -->
 <section id="page-kas" class="tab-page">
@@ -552,113 +535,7 @@
     const SUPABASE_URL = "https://tqmifufjhkehbgccajww.supabase.co";
     const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRxbWlmdWZqaGtlaGJnY2Nhand3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3MDIwOTIsImV4cCI6MjExMTI3ODA5Mn0.0GmiI_6QbTMwZegUl9V0Evpj6vuzTDIp-kGiG4JGgKk";
 
-   const dbStatus = document.getElementById("dbStatus");
-
-function setDbStatus(teks, warna = "#fde68a", pakaiDot = false) {
-  if (!dbStatus) return;
-  dbStatus.style.color = warna;
-  if (pakaiDot) {
-    dbStatus.innerHTML = `<span class="dot-status-online" aria-hidden="true"></span>${escapeHtml(teks)}`;
-  } else {
-    dbStatus.textContent = teks;
-  }
-}
-
-function muatScriptFallback(src) {
-  return new Promise((resolve, reject) => {
-    const s = document.createElement("script");
-    s.src = src;
-    s.async = false;
-    s.onload = () => resolve(true);
-    s.onerror = () => reject(new Error("Gagal memuat " + src));
-    document.head.appendChild(s);
-  });
-}
-
-function buatSupabaseClientAman() {
-  const urlBersih = String(SUPABASE_URL || "").trim();
-  const keyBersih = String(SUPABASE_ANON_KEY || "").trim();
-
-  if (!window.supabase || typeof window.supabase.createClient !== "function") {
-    return { client: null, alasan: "Library Supabase belum termuat" };
-  }
-  if (!/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(urlBersih)) {
-    return { client: null, alasan: "SUPABASE_URL tidak valid" };
-  }
-  if (keyBersih.length < 20) {
-    return { client: null, alasan: "SUPABASE_ANON_KEY belum diisi" };
-  }
-
-  try {
-    const client = window.supabase.createClient(urlBersih, keyBersih, {
-      auth: {
-        persistSession: true,
-        autoRefreshToken: true
-      }
-    });
-    return { client, alasan: "" };
-  } catch (err) {
-    return { client: null, alasan: err.message || "Gagal inisialisasi Supabase" };
-  }
-}
-
-let supabaseClient = null;
-
-async function inisialisasiKoneksiSupabase() {
-  setDbStatus("⏳ Menghubungkan database...", "#fde68a", false);
-
-  if (!window.supabase) {
-    try {
-      await muatScriptFallback("https://unpkg.com/@supabase/supabase-js@2");
-    } catch (_) {}
-  }
-
-  const hasil = buatSupabaseClientAman();
-  supabaseClient = hasil.client;
-
-  if (!supabaseClient) {
-    setDbStatus(`⚠️ ${hasil.alasan}`, "#fca5a5", false);
-    return;
-  }
-
-  // Uji koneksi ringan ke database
-  const { error } = await supabaseClient.from("warga").select("id").limit(1);
-  if (error) {
-    console.warn("Peringatan query awal Supabase:", error);
-    setDbStatus(`⚠️ Terhubung klien, cek tabel/RLS (${error.message})`, "#fde68a", false);
-  } else {
-    setDbStatus("Terhubung Realtime", "#86efac", true);
-  }
-
-  if (typeof muatBanner === "function") muatBanner();
-  if (typeof muatSurat === "function") muatSurat();
-  if (typeof loadDataWarga === "function") loadDataWarga();
-  else if (typeof muatWarga === "function") muatWarga();
-  if (typeof muatKas === "function") muatKas();
-  if (typeof muatKasPompanisasi === "function") muatKasPompanisasi();
-  if (typeof muatSemuaKameraCCTV === "function") muatSemuaKameraCCTV();
-
-  if (!window.__ert53RealtimeSubscribed) {
-    window.__ert53RealtimeSubscribed = true;
-    supabaseClient
-      .channel("ert53-realtime-all")
-      .on("postgres_changes", { event: "*", schema: "public", table: "banner_info" }, () => typeof muatBanner === "function" && muatBanner())
-      .on("postgres_changes", { event: "*", schema: "public", table: "surat" }, () => typeof muatSurat === "function" && muatSurat())
-      .on("postgres_changes", { event: "*", schema: "public", table: "warga" }, () => {
-        if (typeof loadDataWarga === "function") loadDataWarga();
-        else if (typeof muatWarga === "function") muatWarga();
-      })
-      .on("postgres_changes", { event: "*", schema: "public", table: "kas" }, () => typeof muatKas === "function" && muatKas())
-      .on("postgres_changes", { event: "*", schema: "public", table: "kas_pompanisasi" }, () => typeof muatKasPompanisasi === "function" && muatKasPompanisasi())
-      .subscribe((status) => {
-        if (status === "SUBSCRIBED") {
-          setDbStatus("Terhubung Realtime", "#86efac", true);
-        }
-      });
-  }
-}
-
-inisialisasiKoneksiSupabase();
+    const dbStatus = document.getElementById("dbStatus");
     const supabaseClient = (window.supabase && SUPABASE_URL.startsWith("https://") && SUPABASE_ANON_KEY.length > 20)
       ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
       : null;
@@ -1218,258 +1095,7 @@ if (formWarga) {
     }
   });
 }
-// Daftar role yang diizinkan mengelola (Tambah, Edit, Hapus) data warga
-const ROLE_PENGURUS_WARGA = ['ketua', 'sekretaris', 'bendahara', 'admin_pompanisasi', 'pompanisasi'];
 
-function ambilRoleAktifWarga() {
-  try {
-    const rawUser = localStorage.getItem('ert53_user');
-    if (rawUser) {
-      const parsed = JSON.parse(rawUser);
-      if (parsed && parsed.role) return parsed.role;
-    }
-  } catch (_) {}
-  return localStorage.getItem('userRole') || '';
-}
-
-function normalisasiRoleWarga(currentUserRole) {
-  return String(currentUserRole || '').toLowerCase().trim().replace(/\s+/g, '_');
-}
-
-function bolehKelolaWarga(currentUserRole = ambilRoleAktifWarga()) {
-  return ROLE_PENGURUS_WARGA.includes(normalisasiRoleWarga(currentUserRole));
-}
-
-function cekAksesWarga(currentUserRole = ambilRoleAktifWarga()) {
-  const isPengurus = bolehKelolaWarga(currentUserRole);
-  const formPengurus = document.getElementById('form-warga-pengurus');
-  if (formPengurus) {
-    formPengurus.style.display = isPengurus ? 'block' : 'none';
-  }
-  return isPengurus;
-}
-
-async function simpanDataWarga(event) {
-  if (event) event.preventDefault();
-  if (!supabaseClient) {
-    alert('Koneksi database belum siap.');
-    return;
-  }
-  if (!bolehKelolaWarga()) {
-    alert('Anda tidak memiliki hak akses untuk mengubah data warga.');
-    return;
-  }
-
-  const id = (document.getElementById('edit-warga-id')?.value || '').trim();
-  const nama = (document.getElementById('input-nama-warga')?.value || '').trim();
-  const alamat = (document.getElementById('input-alamat-warga')?.value || '').trim();
-  const keterangan = (document.getElementById('input-keterangan-warga')?.value || '').trim();
-  const btnSimpan = document.getElementById('btn-simpan-warga');
-
-  if (!nama || !alamat) {
-    alert('Nama dan Nomor Rumah/Blok wajib diisi!');
-    return;
-  }
-
-  if (btnSimpan) btnSimpan.disabled = true;
-
-  try {
-    if (id) {
-      const { error } = await supabaseClient
-        .from('warga')
-        .update({ nama, alamat, keterangan })
-        .eq('id', id);
-
-      if (error) {
-        alert('Gagal memperbarui data: ' + error.message);
-        return;
-      }
-      batalEditWarga();
-      await loadDataWarga();
-    } else {
-      const { error } = await supabaseClient
-        .from('warga')
-        .insert([{ nama, alamat, keterangan }]);
-
-      if (error) {
-        alert('Gagal menyimpan data: ' + error.message);
-        return;
-      }
-      resetFormWarga();
-      await loadDataWarga();
-    }
-  } finally {
-    if (btnSimpan) btnSimpan.disabled = false;
-  }
-}
-
-function pilihWargaUntukEdit(warga) {
-  if (!bolehKelolaWarga()) return;
-
-  const formPengurus = document.getElementById('form-warga-pengurus');
-  if (formPengurus) formPengurus.style.display = 'block';
-
-  document.getElementById('edit-warga-id').value = warga.id ?? '';
-  document.getElementById('input-nama-warga').value = warga.nama ?? '';
-  document.getElementById('input-alamat-warga').value = warga.alamat ?? warga.blok ?? '';
-  document.getElementById('input-keterangan-warga').value = warga.keterangan ?? '';
-
-  const btnSimpan = document.getElementById('btn-simpan-warga');
-  const btnModeEdit = document.getElementById('btn-mode-edit');
-  const btnHapus = document.getElementById('btn-hapus-warga');
-
-  if (btnSimpan) btnSimpan.innerText = 'Update Data Warga';
-  if (btnModeEdit) btnModeEdit.style.display = 'block';
-  if (btnHapus) btnHapus.style.display = 'block';
-
-  if (formPengurus) formPengurus.scrollIntoView({ behavior: 'smooth' });
-}
-
-async function hapusDataWargaTerpilih() {
-  if (!supabaseClient || !bolehKelolaWarga()) return;
-
-  const id = (document.getElementById('edit-warga-id')?.value || '').trim();
-  const nama = document.getElementById('input-nama-warga')?.value || 'warga ini';
-  if (!id) return;
-
-  if (!confirm(`Yakin ingin menghapus data warga "${nama}"?`)) return;
-
-  const btnHapus = document.getElementById('btn-hapus-warga');
-  if (btnHapus) btnHapus.disabled = true;
-
-  try {
-    const { error } = await supabaseClient
-      .from('warga')
-      .delete()
-      .eq('id', id);
-
-    if (error) {
-      alert('Gagal menghapus data: ' + error.message);
-      return;
-    }
-
-    batalEditWarga();
-    await loadDataWarga();
-  } finally {
-    if (btnHapus) btnHapus.disabled = false;
-  }
-}
-
-function batalEditWarga() {
-  resetFormWarga();
-  const btnSimpan = document.getElementById('btn-simpan-warga');
-  const btnModeEdit = document.getElementById('btn-mode-edit');
-  const btnHapus = document.getElementById('btn-hapus-warga');
-
-  if (btnSimpan) btnSimpan.innerText = 'Simpan Data Warga';
-  if (btnModeEdit) btnModeEdit.style.display = 'none';
-  if (btnHapus) btnHapus.style.display = 'none';
-}
-
-function resetFormWarga() {
-  ['edit-warga-id', 'input-nama-warga', 'input-alamat-warga', 'input-keterangan-warga'].forEach((id) => {
-    const el = document.getElementById(id);
-    if (el) el.value = '';
-  });
-}
-
-async function loadDataWarga() {
-  const listContainer = document.getElementById('list-warga');
-  const dashTotalWarga = document.getElementById('dashTotalWarga');
-  if (!supabaseClient) {
-    if (listContainer) listContainer.textContent = 'Database belum terhubung.';
-    return;
-  }
-
-  let res = await supabaseClient
-    .from('warga')
-    .select('*')
-    .order('created_at', { ascending: false });
-
-  if (res.error) {
-    res = await supabaseClient
-      .from('warga')
-      .select('*')
-      .order('id', { ascending: false });
-  }
-
-  if (res.error) {
-    console.error('Gagal memuat data warga:', res.error);
-    if (listContainer) listContainer.textContent = 'Gagal memuat data warga: ' + res.error.message;
-    return;
-  }
-
-  const daftar = res.data || [];
-  if (dashTotalWarga) dashTotalWarga.textContent = `${daftar.length} KK / Jiwa`;
-  if (typeof nilaiChartWarga !== 'undefined') {
-    nilaiChartWarga = daftar.length;
-    if (typeof renderChartBeranda === 'function') renderChartBeranda();
-  }
-
-  const isPengurus = cekAksesWarga();
-  if (!listContainer) return;
-  listContainer.innerHTML = '';
-
-  if (daftar.length === 0) {
-    listContainer.textContent = 'Belum ada data warga.';
-    return;
-  }
-
-  daftar.forEach((item) => {
-    const row = document.createElement('div');
-    row.style.cssText = 'display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #eee;';
-
-    if (isPengurus) {
-      row.style.cursor = 'pointer';
-      row.title = 'Klik untuk Edit atau Hapus data ini';
-      row.onclick = () => pilihWargaUntukEdit(item);
-    }
-
-    const namaVal = item.nama || '-';
-    const alamatVal = item.alamat || item.blok || '-';
-    const ketVal = item.keterangan || '';
-
-    const namaAman = typeof escapeHtml === 'function' ? escapeHtml(namaVal) : namaVal;
-    const alamatAman = typeof escapeHtml === 'function' ? escapeHtml(alamatVal) : alamatVal;
-    const ketAman = typeof escapeHtml === 'function' ? escapeHtml(ketVal) : ketVal;
-
-    row.innerHTML = `
-      <div>
-        <strong>${namaAman}</strong>
-        ${ketAman ? `<div style="font-size: 12px; color: #666;">Ket: ${ketAman}</div>` : ''}
-      </div>
-      <div style="text-align: right;">
-        <span style="color: #555;">${alamatAman}</span>
-        ${isPengurus ? `<div style="font-size: 11px; color: #991b1b;">Edit / Hapus</div>` : ''}
-      </div>
-    `;
-    listContainer.appendChild(row);
-  });
-}
-
-// Alias agar pemanggilan lama muatWarga() tetap sinkron dengan loadDataWarga()
-const muatWarga = loadDataWarga;
-
-// Pastikan saat updateAuthUI(userObj) dipanggil, akses form & daftar warga ikut diperbarui
-const __origUpdateAuthUIWarga = typeof updateAuthUI === 'function' ? updateAuthUI : null;
-if (__origUpdateAuthUIWarga) {
-  updateAuthUI = function(userObj) {
-    __origUpdateAuthUIWarga(userObj);
-    cekAksesWarga(userObj ? userObj.role : '');
-    loadDataWarga();
-  };
-}
-
-if (supabaseClient && !window.__realtimeWargaSubscribed) {
-  window.__realtimeWargaSubscribed = true;
-  supabaseClient
-    .channel('realtime-warga')
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'warga' }, () => {
-      loadDataWarga();
-    })
-    .subscribe();
-}
-    
 // === 4. DATA KAS UTAMA RT ===
 let daftarKasCache = [];
 let editKasId = null;
@@ -2248,6 +1874,419 @@ document.addEventListener("DOMContentLoaded", () => {
   tampilkanGridCCTV();
   muatSemuaKameraCCTV();
 });
+<div class="card-warga">
+  <h3>👥 Daftar Warga RT 53</h3>
+
+  <!-- Form Input & Hapus Keterangan (Hanya tampil jika role sesuai) -->
+  <div id="panel-input-keterangan" style="display: none; margin-bottom: 15px; padding: 12px; background: #fff5f5; border: 1px solid #feb2b2; border-radius: 8px;">
+    <label for="pilih-warga" style="font-weight: bold; display: block; margin-bottom: 5px;">Update / Hapus Keterangan Warga:</label>
+    <select id="pilih-warga" style="padding: 6px; margin-right: 8px; border-radius: 4px; border: 1px solid #ccc;">
+      <option value="warga-1">edi (jt1/1025)</option>
+      <option value="warga-2">Bambang (jti/1090)</option>
+      <option value="warga-3">hartono (d4)</option>
+      <option value="warga-4">Siti Aminah (Blok B No. 05)</option>
+      <option value="warga-5">Budi Santoso (Blok A No. 01)</option>
+    </select>
+    <input type="text" id="input-keterangan" placeholder="Tulis keterangan..." style="padding: 6px; width: 40%; border-radius: 4px; border: 1px solid #ccc;">
+    <button id="btn-simpan-keterangan" style="padding: 6px 12px; background: #9b1c1c; color: white; border: none; border-radius: 4px; cursor: pointer;">Simpan</button>
+    <button id="btn-hapus-keterangan" type="button" style="padding: 6px 12px; background: #4b5563; color: white; border: none; border-radius: 4px; cursor: pointer; margin-left: 4px;">Hapus Keterangan</button>
+  </div>
+
+  <!-- Daftar Warga -->
+  <div class="list-warga">
+    <div class="item-warga" data-warga-id="warga-1">
+      <div>
+        <strong>edi</strong>
+        <div class="keterangan-merah" id="ket-warga-1"></div>
+        <div class="meta-keterangan" id="meta-warga-1" style="display: none;"></div>
+      </div>
+      <span class="alamat">jt1/1025</span>
+    </div>
+
+    <div class="item-warga" data-warga-id="warga-2">
+      <div>
+        <strong>Bambang</strong>
+        <div class="keterangan-merah" id="ket-warga-2"></div>
+        <div class="meta-keterangan" id="meta-warga-2" style="display: none;"></div>
+      </div>
+      <span class="alamat">jti/1090</span>
+    </div>
+
+    <div class="item-warga" data-warga-id="warga-3">
+      <div>
+        <strong>hartono</strong>
+        <div class="keterangan-merah" id="ket-warga-3"></div>
+        <div class="meta-keterangan" id="meta-warga-3" style="display: none;"></div>
+      </div>
+      <span class="alamat">d4</span>
+    </div>
+
+    <div class="item-warga" data-warga-id="warga-4">
+      <div>
+        <strong>Siti Aminah</strong>
+        <div class="keterangan-merah" id="ket-warga-4"></div>
+        <div class="meta-keterangan" id="meta-warga-4" style="display: none;"></div>
+      </div>
+      <span class="alamat">Blok B No. 05</span>
+    </div>
+
+    <div class="item-warga" data-warga-id="warga-5">
+      <div>
+        <strong>Budi Santoso</strong>
+        <div class="keterangan-merah" id="ket-warga-5"></div>
+        <div class="meta-keterangan" id="meta-warga-5" style="display: none;"></div>
+      </div>
+      <span class="alamat">Blok A No. 01</span>
+    </div>
+  </div>
+
+  <!-- Riwayat Log Perubahan Keterangan -->
+  <div class="panel-log">
+    <h4>📜 Riwayat Log Perubahan Keterangan</h4>
+    <ul id="daftar-log-keterangan" class="daftar-log">
+      <li class="log-kosong">Belum ada riwayat perubahan keterangan.</li>
+    </ul>
+  </div>
+</div>
+.item-warga {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid #eee;
+}
+
+.alamat {
+  color: #666;
+  font-size: 0.9em;
+}
+
+/* Teks Keterangan Berwarna Merah */
+.keterangan-merah {
+  color: #dc2626;
+  font-size: 0.85em;
+  font-weight: 600;
+  margin-top: 4px;
+}
+
+/* Info Admin Terakhir yang Mengubah */
+.meta-keterangan {
+  color: #6b7280;
+  font-size: 0.78em;
+  margin-top: 2px;
+}
+
+/* Panel Riwayat Log */
+.panel-log {
+  margin-top: 18px;
+  padding: 12px;
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+}
+
+.panel-log h4 {
+  margin: 0 0 8px 0;
+  font-size: 0.95em;
+  color: #1f2937;
+}
+
+.daftar-log {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.daftar-log li {
+  font-size: 0.82em;
+  padding: 6px 0;
+  border-bottom: 1px dashed #e5e7eb;
+  color: #374151;
+}
+
+.daftar-log li:last-child {
+  border-bottom: none;
+}
+
+.log-aksi-simpan {
+  color: #b91c1c;
+  font-weight: 600;
+}
+
+.log-aksi-hapus {
+  color: #4b5563;
+  font-weight: 600;
+}
+
+.log-kosong {
+  color: #9ca3af !important;
+  font-style: italic;
+}
+ <script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import {
+    getDatabase,
+    ref,
+    update,
+    push,
+    onValue,
+    query,
+    limitToLast,
+    serverTimestamp
+  } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+  const firebaseConfig = {
+    apiKey: "API_KEY_ANDA",
+    authDomain: "PROJECT_ID_ANDA.firebaseapp.com",
+    databaseURL: "https://PROJECT_ID_ANDA-default-rtdb.firebaseio.com",
+    projectId: "PROJECT_ID_ANDA",
+    storageBucket: "PROJECT_ID_ANDA.appspot.com",
+    messagingSenderId: "SENDER_ID_ANDA",
+    appId: "APP_ID_ANDA"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+
+  const ALLOWED_ROLES = [
+    "ketua",
+    "sekretaris",
+    "bendahara",
+    "admin pompanisasi"
+  ];
+
+  const NAMA_WARGA_MAP = {
+    "warga-1": "edi (jt1/1025)",
+    "warga-2": "Bambang (jti/1090)",
+    "warga-3": "hartono (d4)",
+    "warga-4": "Siti Aminah (Blok B No. 05)",
+    "warga-5": "Budi Santoso (Blok A No. 01)"
+  };
+
+  const currentUserRole = (localStorage.getItem("user_role") || "warga").toLowerCase().trim();
+  const currentUserName = (localStorage.getItem("user_name") || currentUserRole).trim();
+
+  const panelInput = document.getElementById("panel-input-keterangan");
+  const btnSimpan = document.getElementById("btn-simpan-keterangan");
+  const btnHapus = document.getElementById("btn-hapus-keterangan");
+  const daftarLogEl = document.getElementById("daftar-log-keterangan");
+
+  function isAllowedRole() {
+    return ALLOWED_ROLES.includes(currentUserRole);
+  }
+
+  panelInput.style.display = isAllowedRole() ? "block" : "none";
+
+  function formatLabelRole(role) {
+    if (!role) return "";
+    return role
+      .split(" ")
+      .map((kata) => kata.charAt(0).toUpperCase() + kata.slice(1))
+      .join(" ");
+  }
+
+  function formatIdentitasAdmin(nama, role) {
+    const namaBersih = (nama || "").trim();
+    const roleBersih = formatLabelRole((role || "").trim());
+
+    if (namaBersih && roleBersih && namaBersih.toLowerCase() !== roleBersih.toLowerCase()) {
+      return `${namaBersih} (${roleBersih})`;
+    }
+    return namaBersih || roleBersih || "Admin";
+  }
+
+  function formatWaktu(timestamp) {
+    if (!timestamp) return "";
+    const date = new Date(timestamp);
+    if (Number.isNaN(date.getTime())) return "";
+    return date.toLocaleString("id-ID", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit"
+    });
+  }
+
+  // Simpan entri ke riwayat log di Realtime Database
+  async function catatLogPerubahan(wargaId, aksi, keteranganTeks) {
+    const logRef = ref(db, `riwayat_keterangan/${wargaId}`);
+    await push(logRef, {
+      wargaId,
+      namaWarga: NAMA_WARGA_MAP[wargaId] || wargaId,
+      aksi, // "simpan" atau "hapus"
+      keterangan: keteranganTeks || "",
+      diubahOlehRole: currentUserRole,
+      diubahOlehNama: currentUserName,
+      waktu: serverTimestamp()
+    });
+  }
+
+  // Simpan / Update Keterangan
+  async function simpanKeterangan() {
+    if (!isAllowedRole()) {
+      alert("Akses ditolak! Hanya Ketua, Sekretaris, Bendahara, dan Admin Pompanisasi yang dapat mengisi keterangan.");
+      return;
+    }
+
+    const wargaId = document.getElementById("pilih-warga").value;
+    const inputEl = document.getElementById("input-keterangan");
+    const teksKeterangan = inputEl.value.trim();
+
+    if (!teksKeterangan) {
+      alert("Silakan isi teks keterangan terlebih dahulu atau klik 'Hapus Keterangan'.");
+      return;
+    }
+
+    try {
+      const wargaRef = ref(db, `warga_rt53/${wargaId}`);
+      await update(wargaRef, {
+        keterangan: teksKeterangan,
+        diubahOlehRole: currentUserRole,
+        diubahOlehNama: currentUserName,
+        diperbaruiPada: serverTimestamp()
+      });
+
+      await catatLogPerubahan(wargaId, "simpan", teksKeterangan);
+      inputEl.value = "";
+    } catch (error) {
+      console.error("Gagal menyimpan keterangan:", error);
+      alert("Terjadi kesalahan saat menyimpan data.");
+    }
+  }
+
+  // Hapus Keterangan
+  async function hapusKeterangan() {
+    if (!isAllowedRole()) {
+      alert("Akses ditolak! Hanya Ketua, Sekretaris, Bendahara, dan Admin Pompanisasi yang dapat menghapus keterangan.");
+      return;
+    }
+
+    const wargaId = document.getElementById("pilih-warga").value;
+    const konfirmasi = confirm("Yakin ingin menghapus keterangan untuk warga yang dipilih?");
+    if (!konfirmasi) return;
+
+    try {
+      const wargaRef = ref(db, `warga_rt53/${wargaId}`);
+      await update(wargaRef, {
+        keterangan: "",
+        diubahOlehRole: null,
+        diubahOlehNama: null,
+        diperbaruiPada: null
+      });
+
+      await catatLogPerubahan(wargaId, "hapus", "");
+      document.getElementById("input-keterangan").value = "";
+    } catch (error) {
+      console.error("Gagal menghapus keterangan:", error);
+      alert("Terjadi kesalahan saat menghapus keterangan.");
+    }
+  }
+
+  btnSimpan.addEventListener("click", simpanKeterangan);
+  btnHapus.addEventListener("click", hapusKeterangan);
+
+  // Dengarkan perubahan keterangan tiap warga secara REALTIME
+  const daftarWargaIds = ["warga-1", "warga-2", "warga-3", "warga-4", "warga-5"];
+  const kumpulanLogPerWarga = {};
+
+  function renderGabunganLog() {
+    if (!daftarLogEl) return;
+
+    const semuaLog = Object.values(kumpulanLogPerWarga).flat();
+    if (semuaLog.length === 0) {
+      daftarLogEl.innerHTML = '<li class="log-kosong">Belum ada riwayat perubahan keterangan.</li>';
+      return;
+    }
+
+    // Urutkan dari yang paling terbaru
+    semuaLog.sort((a, b) => (b.waktu || 0) - (a.waktu || 0));
+    const logTerbaru = semuaLog.slice(0, 20);
+
+    daftarLogEl.innerHTML = logTerbaru
+      .map((item) => {
+        const identitas = formatIdentitasAdmin(item.diubahOlehNama, item.diubahOlehRole);
+        const waktuStr = formatWaktu(item.waktu);
+        const labelWaktu = waktuStr ? ` (${waktuStr})` : "";
+
+        if (item.aksi === "hapus") {
+          return `<li><span class="log-aksi-hapus">[HAPUS]</span> <strong>${item.namaWarga}</strong> — keterangan dihapus oleh <strong>${identitas}</strong>${labelWaktu}</li>`;
+        }
+
+        return `<li><span class="log-aksi-simpan">[SIMPAN]</span> <strong>${item.namaWarga}</strong> — "${item.keterangan}" oleh <strong>${identitas}</strong>${labelWaktu}</li>`;
+      })
+      .join("");
+  }
+
+  daftarWargaIds.forEach((wargaId) => {
+    const wargaRef = ref(db, `warga_rt53/${wargaId}`);
+    const ketEl = document.getElementById(`ket-${wargaId}`);
+    const metaEl = document.getElementById(`meta-${wargaId}`);
+
+    onValue(wargaRef, (snapshot) => {
+      if (!ketEl || !metaEl) return;
+
+      if (snapshot.exists()) {
+        const data = snapshot.val();
+        const ket = (data.keterangan || "").trim();
+
+        // Jika keterangan kosong, sembunyikan teks keterangan dan info admin terakhir
+        if (!ket) {
+          ketEl.textContent = "";
+          metaEl.textContent = "";
+          metaEl.style.display = "none";
+          return;
+        }
+
+        ketEl.textContent = `Keterangan: ${ket}`;
+        const identitasAdmin = formatIdentitasAdmin(data.diubahOlehNama, data.diubahOlehRole);
+        const waktuStr = formatWaktu(data.diperbaruiPada);
+
+        metaEl.textContent = waktuStr
+          ? `Diubah oleh: ${identitasAdmin} • ${waktuStr}`
+          : `Diubah oleh: ${identitasAdmin}`;
+        metaEl.style.display = "block";
+      } else {
+        ketEl.textContent = "";
+        metaEl.textContent = "";
+        metaEl.style.display = "none";
+      }
+    });
+
+    // Dengarkan riwayat log per warga secara REALTIME
+    const logQuery = query(ref(db, `riwayat_keterangan/${wargaId}`), limitToLast(10));
+    onValue(logQuery, (logSnap) => {
+      const items = [];
+      if (logSnap.exists()) {
+        logSnap.forEach((child) => {
+          items.push({ id: child.key, ...child.val() });
+        });
+      }
+      kumpulanLogPerWarga[wargaId] = items;
+      renderGabunganLog();
+    });
+  });
+</script>
+ {
+  "rules": {
+    "warga_rt53": {
+      ".read": "auth != null",
+      "$wargaId": {
+        ".write": "auth != null && root.child('users').child(auth.uid).child('role').val().matches(/^(ketua|sekretaris|bendahara|admin pompanisasi)$/)"
+      }
+    },
+    "riwayat_keterangan": {
+      ".read": "auth != null",
+      "$wargaId": {
+        "$logId": {
+          ".write": "auth != null && root.child('users').child(auth.uid).child('role').val().matches(/^(ketua|sekretaris|bendahara|admin pompanisasi)$/)"
+        }
+      }
+    }
+  }
+} 
   </script>
 </body>
 </html>
