@@ -252,13 +252,6 @@
     .close-btn { background: none; border: none; font-size: 1.4rem; cursor: pointer; }
     .field { margin-bottom: 10px; }
     .field label { display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 4px; }
-    #wargaKeterangan {
-  color: red;
-}
-    #wargaKeterangan::placeholder {
-  color: red;
-  opacity: 0.7;
-}
   </style>
 </head>
 <body>
@@ -372,7 +365,7 @@
     <form id="formWarga" class="form-grid">
       <input type="text" id="wargaNama" placeholder="Nama Kepala Keluarga / Warga" required />
       <input type="text" id="wargaAlamat" placeholder="Nomor Rumah / Blok" required />
-      <input type="text" id="wargaKeterangan" placeholder="Keterangan / Keterangan" style="color: red;" required />
+      <input type="text" id="wargaKeterangan" placeholder="Keterangan / Keterangan" required />
       <div style="display: flex; gap: 8px;">
         <button type="submit" id="btnSubmitWarga" class="btn-primary" style="flex: 1;">Simpan Data Warga</button>
         <button type="button" id="btnBatalEditWarga" onclick="resetFormWarga()" class="hidden" style="background: #64748b; color: white; border: none; border-radius: 8px; padding: 0 12px; cursor: pointer; font-size: 0.85rem;">Batal</button>
@@ -1178,21 +1171,20 @@ async function muatWarga() {
             <button type="button" onclick='editWarga(${safeId})' style="background:#f59e0b; color:white; border:none; border-radius:6px; padding:4px 8px; font-size:0.72rem; font-weight:600; cursor:pointer;">Edit</button>
             <button type="button" onclick='hapusWarga(${safeId})' style="background:#ef4444; color:white; border:none; border-radius:6px; padding:4px 8px; font-size:0.72rem; font-weight:600; cursor:pointer;">Hapus</button>
           </div>` : "";
-
-        const alamatText = getAlamatWarga(w) || "-";
-        const ketText = w.keterangan ? ` • ${w.keterangan}` : "";
-
-        return `
-          <div class="list-item" style="align-items:flex-start;">
-            <div>
-              <strong>${escapeHtml(w.nama || "-")}</strong><br/>
-              <span style="color:#64748b;font-size:0.82rem;">${escapeHtml(alamatText + ketText)}</span>
-            </div>
-            <div style="text-align:right;">
-              ${tombolAksi}
-            </div>
-          </div>
-        `;
+const alamatText = getAlamatWarga(w) || "-";
+const ketHtml = w.keterangan ? ` <span style="color: red; font-weight: 600;">• ${escapeHtml(w.keterangan)}</span>` : "";
+return `
+  <div class="list-item" style="align-items:flex-start;">
+    <div>
+      <strong>${escapeHtml(w.nama || "-")}</strong><br/>
+      <span style="color:#64748b;font-size:0.82rem;">${escapeHtml(alamatText)}</span>${ketHtml}
+    </div>
+    <div style="text-align:right;">
+      ${tombolAksi}
+    </div>
+  </div>
+`;
+       
       }).join("");
     }
   } catch (err) {
