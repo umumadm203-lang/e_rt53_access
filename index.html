@@ -358,21 +358,24 @@
       </div>
     </section>
 
-    <!-- WARGA -->
-    <section id="page-warga" class="tab-page">
-      <div id="adminWargaBox" class="box hidden">
-        <h3>➕ Tambah Data Warga (Pengurus)</h3>
-        <form id="formWarga" class="form-grid">
-          <input type="text" id="wargaNama" placeholder="Nama Kepala Keluarga / Warga" required />
-          <input type="text" id="wargaAlamat" placeholder="Nomor Rumah / Blok" required />
-          <button type="submit" class="btn-primary">Simpan Data Warga</button>
-        </form>
+<!-- WARGA -->
+<section id="page-warga" class="tab-page">
+  <div id="adminWargaBox" class="box hidden">
+    <h3 id="judulFormWarga">➕ Tambah Data Warga (Pengurus)</h3>
+    <form id="formWarga" class="form-grid">
+      <input type="text" id="wargaNama" placeholder="Nama Kepala Keluarga / Warga" required />
+      <input type="text" id="wargaAlamat" placeholder="Nomor Rumah / Blok" required />
+      <div style="display: flex; gap: 8px;">
+        <button type="submit" id="btnSubmitWarga" class="btn-primary" style="flex: 1;">Simpan Data Warga</button>
+        <button type="button" id="btnBatalEditWarga" onclick="resetFormWarga()" class="hidden" style="background: #64748b; color: white; border: none; border-radius: 8px; padding: 0 12px; cursor: pointer; font-size: 0.85rem;">Batal</button>
       </div>
-      <div class="box">
-        <h3>👥 Daftar Warga RT 53</h3>
-        <div id="listWarga">Memuat data warga...</div>
-      </div>
-    </section>
+    </form>
+  </div>
+  <div class="box">
+    <h3>👥 Daftar Warga RT 53</h3>
+    <div id="listWarga">Memuat data warga...</div>
+  </div>
+</section>
 
    <!-- KAS RT -->
 <section id="page-kas" class="tab-page">
@@ -636,7 +639,9 @@ function updateAuthUI(userObj) {
   if (btnLogout) btnLogout.classList.toggle("hidden", !userObj);
   if (adminWargaBox) adminWargaBox.classList.toggle("hidden", !isPengurus);
   if (adminKasBox) adminKasBox.classList.toggle("hidden", !isPengurus);
-muatKas();
+  muatWarga();
+  muatKas();
+  muatSurat();
   if (sectionPompanisasi) sectionPompanisasi.classList.toggle("hidden", !isPompanisasiAccess);
   if (btnKelolaPompaDash) btnKelolaPompaDash.classList.toggle("hidden", !isPompanisasiAccess); // <-- Ubah baris ini
   if (navPompa) navPompa.classList.toggle("hidden", !isPompanisasiAccess);
@@ -1044,6 +1049,63 @@ if (formSurat) {
 }
 
 // === 3. DATA WARGA ===
+let daftarWargaCache = [];
+let editWargaId = null;
+
+function bolehKelolaWarga() {
+  const userObj = getCurrentUserSession();
+  return Boolean(userObj && ["ketua", "sekretaris", "bendahara"].includes(userObj.role));
+}
+
+window.resetFormWarga = function() {
+  editWargaId = null;
+  const formWarga = document.getElementById("formWarga");
+  if (formWarga) formWarga.reset();
+  const judul = document.getElementById("judulFormWarga");
+  if (judul) judul.textContent = "➕ Tambah Data Warga (Pengurus)";
+  const btnSubmit = document.getElementById("btnSubmitWarga");
+  if (btnSubmit) btnSubmit.textContent = "Simpan Data Warga";
+  const btnBatal = document.getElementById("btnBatalEditWarga");
+  if (btnBatal) btnBatal.classList.add("hidden");
+};
+
+window.editWarga = function(id) {
+  if (!bolehKelolaWarga()) return;
+  const item = daftarWargaCache.find(w => String(w.id) === String(id));
+  if (!item) return;
+
+  editWargaId = item.id;
+  document.getElementById("wargaNama").value = item.nama || "";
+  document.getElementById("wargaAlamat").value = item.blok || item.alamat || "";
+
+  const judul = document.getElementById("judulFormWarga");
+  if (judul) judul.textContent = "✏️ Edit Data Warga (Pengurus)";
+  const btnSubmit = document.getElementById("btnSubmitWarga");
+  if (btnSubmit) btnSubmit.textContent = "Update Data Warga";
+  const btnBatal = document.getElementById("btnBatalEditWarga");
+  if (btnBatal) btnBatal.classList.remove("hidden");
+
+  const adminBox = document.getElementById("adminWargaBox");
+  if (adminBox) adminBox.scrollIntoView({ behavior: "smooth", block: "start" });
+};
+
+window.hapusWarga = async function(id) {
+  if (!supabaseClient || !bolehKelolaWarga()) return;
+  if (!confirm("Yakin ingin menghapus data warga ini?")) return;
+
+  const { error } = await supabaseClient
+    .from("warga")
+    .delete()
+    .eq("id", id);
+
+  if (error) {
+    alert("Gagal menghapus data warga: " + error.message);
+  } else {
+    if (String(editWargaId) === String(id)) resetFormWarga();
+    muatWarga();
+  }
+};
+
 async function muatWarga() {
   const listWarga = document.getElementById("listWarga");
   const dashTotalWarga = document.getElementById("dashTotalWarga");
@@ -1051,29 +1113,50 @@ async function muatWarga() {
     if (listWarga) listWarga.textContent = "Database belum terhubung.";
     return;
   }
+
   const { data, error } = await supabaseClient
     .from("warga")
     .select("*")
     .order("id", { ascending: false });
+
   if (error) {
     if (listWarga) listWarga.textContent = "Gagal memuat warga: " + error.message;
     return;
   }
+
   const daftar = data || [];
+  daftarWargaCache = daftar;
+
   if (dashTotalWarga) dashTotalWarga.textContent = `${daftar.length} KK / Warga`;
   nilaiChartWarga = daftar.length;
-renderChartBeranda();
+  renderChartBeranda();
+
   if (daftar.length === 0) {
     if (listWarga) listWarga.textContent = "Belum ada data warga.";
     return;
   }
+
+  const bisaKelola = bolehKelolaWarga();
   if (listWarga) {
-    listWarga.innerHTML = daftar.map(w => `
-      <div class="list-item">
-        <strong>${escapeHtml(w.nama || "-")}</strong>
-        <span style="color:#64748b;font-size:0.82rem;">${escapeHtml(w.blok || w.alamat || "-")}</span>
-      </div>
-    `).join("");
+    listWarga.innerHTML = daftar.map(w => {
+      const tombolAksi = bisaKelola ? `
+        <div style="display:flex; gap:6px; margin-top:6px; justify-content:flex-end;">
+          <button type="button" onclick="editWarga(${w.id})" style="background:#f59e0b; color:white; border:none; border-radius:6px; padding:4px 8px; font-size:0.72rem; font-weight:600; cursor:pointer;">Edit</button>
+          <button type="button" onclick="hapusWarga(${w.id})" style="background:#ef4444; color:white; border:none; border-radius:6px; padding:4px 8px; font-size:0.72rem; font-weight:600; cursor:pointer;">Hapus</button>
+        </div>` : "";
+
+      return `
+        <div class="list-item" style="align-items:flex-start;">
+          <div>
+            <strong>${escapeHtml(w.nama || "-")}</strong><br/>
+            <span style="color:#64748b;font-size:0.82rem;">${escapeHtml(w.blok || w.alamat || "-")}</span>
+          </div>
+          <div style="text-align:right;">
+            ${tombolAksi}
+          </div>
+        </div>
+      `;
+    }).join("");
   }
 }
 
@@ -1082,16 +1165,33 @@ if (formWarga) {
   formWarga.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (!supabaseClient) return;
+
     const nama = document.getElementById("wargaNama").value.trim();
     const nilaiAlamat = document.getElementById("wargaAlamat").value.trim();
-    const { error } = await supabaseClient
-      .from("warga")
-      .insert([{ nama, blok: nilaiAlamat }]);
-    if (error) {
-      alert("Gagal menambah warga: " + error.message);
+
+    if (editWargaId !== null) {
+      const { error } = await supabaseClient
+        .from("warga")
+        .update({ nama, blok: nilaiAlamat })
+        .eq("id", editWargaId);
+
+      if (error) {
+        alert("Gagal memperbarui data warga: " + error.message);
+      } else {
+        resetFormWarga();
+        muatWarga();
+      }
     } else {
-      formWarga.reset();
-      muatWarga();
+      const { error } = await supabaseClient
+        .from("warga")
+        .insert([{ nama, blok: nilaiAlamat }]);
+
+      if (error) {
+        alert("Gagal menambah warga: " + error.message);
+      } else {
+        resetFormWarga();
+        muatWarga();
+      }
     }
   });
 }
