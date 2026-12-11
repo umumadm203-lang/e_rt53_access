@@ -358,33 +358,32 @@
       </div>
     </section>
 
-    <!-- WARGA -->
-    <section id="page-warga" class="tab-page">
-      <!-- Form Tambah / Edit Data Warga (Hanya muncul untuk Pengurus) -->
-<div id="form-warga-pengurus" class="card" style="display: none;">
-  <h3>➕ Kelola Data Warga (Pengurus)</h3>
-  
-  <!-- Input tersembunyi untuk menyimpan ID warga saat mode Edit -->
-  <input type="hidden" id="edit-warga-id">
-
-  <input type="text" id="input-nama-warga" placeholder="Nama Kepala Keluarga / Warga" required>
-  <input type="text" id="input-alamat-warga" placeholder="Nomor Rumah / Blok" required>
-  
-  <!-- Kolom Keterangan Baru -->
-  <input type="text" id="input-keterangan-warga" placeholder="Keterangan (Misal: Pemilik, Kontrak, Kosong)">
-
-  <button id="btn-simpan-warga" onclick="simpanDataWarga()">Simpan Data Warga</button>
-
-  <!-- Tombol Edit & Hapus di bawah tombol Simpan (Khusus Pengurus) -->
-  <div id="aksi-pengurus-warga" style="display: flex; gap: 8px; margin-top: 10px;">
-    <button type="button" id="btn-mode-edit" onclick="batalEditWarga()" style="background-color: #f59e0b; color: white; flex: 1; display: none;">
-      ✏️ Batal Edit
-    </button>
-    <button type="button" id="btn-hapus-warga" onclick="hapusDataWargaTerpilih()" style="background-color: #dc2626; color: white; flex: 1; display: none;">
-      🗑️ Hapus Data Ini
-    </button>
+<!-- WARGA -->
+<section id="page-warga" class="tab-page">
+  <div id="form-warga-pengurus" class="box" style="display: none;">
+    <h3>Kelola Data Warga (Pengurus)</h3>
+    <input type="hidden" id="edit-warga-id" />
+    <div class="form-grid">
+      <input type="text" id="input-nama-warga" placeholder="Nama Kepala Keluarga / Warga" required />
+      <input type="text" id="input-alamat-warga" placeholder="Nomor Rumah / Blok" required />
+      <input type="text" id="input-keterangan-warga" placeholder="Keterangan (Misal: Pemilik, Kontrak, Kosong)" />
+      <button type="button" id="btn-simpan-warga" class="btn-primary" onclick="simpanDataWarga()">Simpan Data Warga</button>
+    </div>
+    <div id="aksi-pengurus-warga" style="display: flex; gap: 8px; margin-top: 8px;">
+      <button type="button" id="btn-mode-edit" onclick="batalEditWarga()" style="background-color: #f59e0b; color: white; border: none; border-radius: 8px; padding: 8px 12px; cursor: pointer; flex: 1; display: none;">
+        Batal Edit
+      </button>
+      <button type="button" id="btn-hapus-warga" onclick="hapusDataWargaTerpilih()" style="background-color: #dc2626; color: white; border: none; border-radius: 8px; padding: 8px 12px; cursor: pointer; flex: 1; display: none;">
+        Hapus Data Ini
+      </button>
+    </div>
   </div>
-</div>
+
+  <div class="box">
+    <h3>Daftar Warga RT 53</h3>
+    <div id="list-warga">Memuat data warga...</div>
+  </div>
+</section>
 
 <!-- Daftar Warga -->
 <div class="card">
@@ -1114,51 +1113,52 @@ if (formWarga) {
   });
 }
 // Daftar role yang diizinkan mengelola (Tambah, Edit, Hapus) data warga
-const ROLE_PENGURUS_WARGA = ['ketua', 'sekretaris', 'bendahara', 'admin_pompanisasi'];
+const ROLE_PENGURUS_WARGA = ['ketua', 'sekretaris', 'bendahara', 'admin_pompanisasi', 'pompanisasi'];
 
-function normalisasiRoleWarga(currentUserRole) {
-  return (currentUserRole || '').toLowerCase().trim().replace(/\s+/g, '_');
+function ambilRoleAktifWarga() {
+  try {
+    const rawUser = localStorage.getItem('ert53_user');
+    if (rawUser) {
+      const parsed = JSON.parse(rawUser);
+      if (parsed && parsed.role) return parsed.role;
+    }
+  } catch (_) {}
+  return localStorage.getItem('userRole') || '';
 }
 
-function bolehKelolaWarga(currentUserRole) {
+function normalisasiRoleWarga(currentUserRole) {
+  return String(currentUserRole || '').toLowerCase().trim().replace(/\s+/g, '_');
+}
+
+function bolehKelolaWarga(currentUserRole = ambilRoleAktifWarga()) {
   return ROLE_PENGURUS_WARGA.includes(normalisasiRoleWarga(currentUserRole));
 }
 
-// Cek hak akses saat halaman dimuat / setelah login
-function cekAksesWarga(currentUserRole) {
+function cekAksesWarga(currentUserRole = ambilRoleAktifWarga()) {
   const isPengurus = bolehKelolaWarga(currentUserRole);
   const formPengurus = document.getElementById('form-warga-pengurus');
-
   if (formPengurus) {
     formPengurus.style.display = isPengurus ? 'block' : 'none';
   }
   return isPengurus;
 }
 
-// 1. Fungsi Simpan (Tambah Baru atau Update Data)
 async function simpanDataWarga(event) {
   if (event) event.preventDefault();
   if (!supabaseClient) {
     alert('Koneksi database belum siap.');
     return;
   }
-
-  const roleAktif = localStorage.getItem('userRole');
-  if (!bolehKelolaWarga(roleAktif)) {
+  if (!bolehKelolaWarga()) {
     alert('Anda tidak memiliki hak akses untuk mengubah data warga.');
     return;
   }
 
-  const idEl = document.getElementById('edit-warga-id');
-  const namaEl = document.getElementById('input-nama-warga');
-  const alamatEl = document.getElementById('input-alamat-warga');
-  const ketEl = document.getElementById('input-keterangan-warga');
+  const id = (document.getElementById('edit-warga-id')?.value || '').trim();
+  const nama = (document.getElementById('input-nama-warga')?.value || '').trim();
+  const alamat = (document.getElementById('input-alamat-warga')?.value || '').trim();
+  const keterangan = (document.getElementById('input-keterangan-warga')?.value || '').trim();
   const btnSimpan = document.getElementById('btn-simpan-warga');
-
-  const id = idEl ? idEl.value.trim() : '';
-  const nama = namaEl ? namaEl.value.trim() : '';
-  const alamat = alamatEl ? alamatEl.value.trim() : '';
-  const keterangan = ketEl ? ketEl.value.trim() : '';
 
   if (!nama || !alamat) {
     alert('Nama dan Nomor Rumah/Blok wajib diisi!');
@@ -1197,16 +1197,15 @@ async function simpanDataWarga(event) {
   }
 }
 
-// 2. Fungsi Memilih Data Warga untuk Diedit / Dihapus
 function pilihWargaUntukEdit(warga) {
-  if (!bolehKelolaWarga(localStorage.getItem('userRole'))) return;
+  if (!bolehKelolaWarga()) return;
 
   const formPengurus = document.getElementById('form-warga-pengurus');
   if (formPengurus) formPengurus.style.display = 'block';
 
   document.getElementById('edit-warga-id').value = warga.id ?? '';
   document.getElementById('input-nama-warga').value = warga.nama ?? '';
-  document.getElementById('input-alamat-warga').value = warga.alamat ?? '';
+  document.getElementById('input-alamat-warga').value = warga.alamat ?? warga.blok ?? '';
   document.getElementById('input-keterangan-warga').value = warga.keterangan ?? '';
 
   const btnSimpan = document.getElementById('btn-simpan-warga');
@@ -1217,22 +1216,13 @@ function pilihWargaUntukEdit(warga) {
   if (btnModeEdit) btnModeEdit.style.display = 'block';
   if (btnHapus) btnHapus.style.display = 'block';
 
-  if (formPengurus) {
-    formPengurus.scrollIntoView({ behavior: 'smooth' });
-  }
+  if (formPengurus) formPengurus.scrollIntoView({ behavior: 'smooth' });
 }
 
-// 3. Fungsi Hapus Data Warga
 async function hapusDataWargaTerpilih() {
-  if (!supabaseClient) return;
+  if (!supabaseClient || !bolehKelolaWarga()) return;
 
-  const roleAktif = localStorage.getItem('userRole');
-  if (!bolehKelolaWarga(roleAktif)) {
-    alert('Anda tidak memiliki hak akses untuk menghapus data warga.');
-    return;
-  }
-
-  const id = document.getElementById('edit-warga-id')?.value;
+  const id = (document.getElementById('edit-warga-id')?.value || '').trim();
   const nama = document.getElementById('input-nama-warga')?.value || 'warga ini';
   if (!id) return;
 
@@ -1271,37 +1261,55 @@ function batalEditWarga() {
 }
 
 function resetFormWarga() {
-  const fields = ['edit-warga-id', 'input-nama-warga', 'input-alamat-warga', 'input-keterangan-warga'];
-  fields.forEach((fieldId) => {
-    const el = document.getElementById(fieldId);
+  ['edit-warga-id', 'input-nama-warga', 'input-alamat-warga', 'input-keterangan-warga'].forEach((id) => {
+    const el = document.getElementById(id);
     if (el) el.value = '';
   });
 }
 
-// 4. Render Daftar Warga + Keterangan + Aksi Klik untuk Pengurus
 async function loadDataWarga() {
   const listContainer = document.getElementById('list-warga');
-  if (!supabaseClient || !listContainer) return;
+  const dashTotalWarga = document.getElementById('dashTotalWarga');
+  if (!supabaseClient) {
+    if (listContainer) listContainer.textContent = 'Database belum terhubung.';
+    return;
+  }
 
-  const { data, error } = await supabaseClient
+  let res = await supabaseClient
     .from('warga')
     .select('*')
     .order('created_at', { ascending: false });
 
-  if (error) {
-    console.error('Gagal memuat data warga:', error);
+  if (res.error) {
+    res = await supabaseClient
+      .from('warga')
+      .select('*')
+      .order('id', { ascending: false });
+  }
+
+  if (res.error) {
+    console.error('Gagal memuat data warga:', res.error);
+    if (listContainer) listContainer.textContent = 'Gagal memuat data warga: ' + res.error.message;
     return;
   }
 
-  const isPengurus = cekAksesWarga(localStorage.getItem('userRole'));
+  const daftar = res.data || [];
+  if (dashTotalWarga) dashTotalWarga.textContent = `${daftar.length} KK / Jiwa`;
+  if (typeof nilaiChartWarga !== 'undefined') {
+    nilaiChartWarga = daftar.length;
+    if (typeof renderChartBeranda === 'function') renderChartBeranda();
+  }
+
+  const isPengurus = cekAksesWarga();
+  if (!listContainer) return;
   listContainer.innerHTML = '';
 
-  if (!data || data.length === 0) {
+  if (daftar.length === 0) {
     listContainer.textContent = 'Belum ada data warga.';
     return;
   }
 
-  data.forEach((item) => {
+  daftar.forEach((item) => {
     const row = document.createElement('div');
     row.style.cssText = 'display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #eee;';
 
@@ -1311,9 +1319,13 @@ async function loadDataWarga() {
       row.onclick = () => pilihWargaUntukEdit(item);
     }
 
-    const namaAman = typeof escapeHtml === 'function' ? escapeHtml(item.nama || '') : (item.nama || '');
-    const alamatAman = typeof escapeHtml === 'function' ? escapeHtml(item.alamat || '') : (item.alamat || '');
-    const ketAman = typeof escapeHtml === 'function' ? escapeHtml(item.keterangan || '') : (item.keterangan || '');
+    const namaVal = item.nama || '-';
+    const alamatVal = item.alamat || item.blok || '-';
+    const ketVal = item.keterangan || '';
+
+    const namaAman = typeof escapeHtml === 'function' ? escapeHtml(namaVal) : namaVal;
+    const alamatAman = typeof escapeHtml === 'function' ? escapeHtml(alamatVal) : alamatVal;
+    const ketAman = typeof escapeHtml === 'function' ? escapeHtml(ketVal) : ketVal;
 
     row.innerHTML = `
       <div>
@@ -1329,7 +1341,19 @@ async function loadDataWarga() {
   });
 }
 
-// 5. Sinkronisasi Realtime Supabase untuk Tabel Warga (cegah duplikasi channel)
+// Alias agar pemanggilan lama muatWarga() tetap sinkron dengan loadDataWarga()
+const muatWarga = loadDataWarga;
+
+// Pastikan saat updateAuthUI(userObj) dipanggil, akses form & daftar warga ikut diperbarui
+const __origUpdateAuthUIWarga = typeof updateAuthUI === 'function' ? updateAuthUI : null;
+if (__origUpdateAuthUIWarga) {
+  updateAuthUI = function(userObj) {
+    __origUpdateAuthUIWarga(userObj);
+    cekAksesWarga(userObj ? userObj.role : '');
+    loadDataWarga();
+  };
+}
+
 if (supabaseClient && !window.__realtimeWargaSubscribed) {
   window.__realtimeWargaSubscribed = true;
   supabaseClient
