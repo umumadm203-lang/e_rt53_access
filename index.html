@@ -552,7 +552,113 @@
     const SUPABASE_URL = "https://tqmifufjhkehbgccajww.supabase.co";
     const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRxbWlmdWZqaGtlaGJnY2Nhand3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3MDIwOTIsImV4cCI6MjExMTI3ODA5Mn0.0GmiI_6QbTMwZegUl9V0Evpj6vuzTDIp-kGiG4JGgKk";
 
-    const dbStatus = document.getElementById("dbStatus");
+   const dbStatus = document.getElementById("dbStatus");
+
+function setDbStatus(teks, warna = "#fde68a", pakaiDot = false) {
+  if (!dbStatus) return;
+  dbStatus.style.color = warna;
+  if (pakaiDot) {
+    dbStatus.innerHTML = `<span class="dot-status-online" aria-hidden="true"></span>${escapeHtml(teks)}`;
+  } else {
+    dbStatus.textContent = teks;
+  }
+}
+
+function muatScriptFallback(src) {
+  return new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = src;
+    s.async = false;
+    s.onload = () => resolve(true);
+    s.onerror = () => reject(new Error("Gagal memuat " + src));
+    document.head.appendChild(s);
+  });
+}
+
+function buatSupabaseClientAman() {
+  const urlBersih = String(SUPABASE_URL || "").trim();
+  const keyBersih = String(SUPABASE_ANON_KEY || "").trim();
+
+  if (!window.supabase || typeof window.supabase.createClient !== "function") {
+    return { client: null, alasan: "Library Supabase belum termuat" };
+  }
+  if (!/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(urlBersih)) {
+    return { client: null, alasan: "SUPABASE_URL tidak valid" };
+  }
+  if (keyBersih.length < 20) {
+    return { client: null, alasan: "SUPABASE_ANON_KEY belum diisi" };
+  }
+
+  try {
+    const client = window.supabase.createClient(urlBersih, keyBersih, {
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true
+      }
+    });
+    return { client, alasan: "" };
+  } catch (err) {
+    return { client: null, alasan: err.message || "Gagal inisialisasi Supabase" };
+  }
+}
+
+let supabaseClient = null;
+
+async function inisialisasiKoneksiSupabase() {
+  setDbStatus("⏳ Menghubungkan database...", "#fde68a", false);
+
+  if (!window.supabase) {
+    try {
+      await muatScriptFallback("https://unpkg.com/@supabase/supabase-js@2");
+    } catch (_) {}
+  }
+
+  const hasil = buatSupabaseClientAman();
+  supabaseClient = hasil.client;
+
+  if (!supabaseClient) {
+    setDbStatus(`⚠️ ${hasil.alasan}`, "#fca5a5", false);
+    return;
+  }
+
+  // Uji koneksi ringan ke database
+  const { error } = await supabaseClient.from("warga").select("id").limit(1);
+  if (error) {
+    console.warn("Peringatan query awal Supabase:", error);
+    setDbStatus(`⚠️ Terhubung klien, cek tabel/RLS (${error.message})`, "#fde68a", false);
+  } else {
+    setDbStatus("Terhubung Realtime", "#86efac", true);
+  }
+
+  if (typeof muatBanner === "function") muatBanner();
+  if (typeof muatSurat === "function") muatSurat();
+  if (typeof loadDataWarga === "function") loadDataWarga();
+  else if (typeof muatWarga === "function") muatWarga();
+  if (typeof muatKas === "function") muatKas();
+  if (typeof muatKasPompanisasi === "function") muatKasPompanisasi();
+  if (typeof muatSemuaKameraCCTV === "function") muatSemuaKameraCCTV();
+
+  if (!window.__ert53RealtimeSubscribed) {
+    window.__ert53RealtimeSubscribed = true;
+    supabaseClient
+      .channel("ert53-realtime-all")
+      .on("postgres_changes", { event: "*", schema: "public", table: "banner_info" }, () => typeof muatBanner === "function" && muatBanner())
+      .on("postgres_changes", { event: "*", schema: "public", table: "surat" }, () => typeof muatSurat === "function" && muatSurat())
+      .on("postgres_changes", { event: "*", schema: "public", table: "warga" }, () => {
+        if (typeof loadDataWarga === "function") loadDataWarga();
+        else if (typeof muatWarga === "function") muatWarga();
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "kas" }, () => typeof muatKas === "function" && muatKas())
+      .on("postgres_changes", { event: "*", schema: "public", table: "kas_pompanisasi" }, () => typeof muatKasPompanisasi === "function" && muatKasPompanisasi())
+      .subscribe((status) => {
+        if (status === "SUBSCRIBED") {
+          setDbStatus("Terhubung Realtime", "#86efac", true);
+        }
+      });
+  }
+}
+
+inisialisasiKoneksiSupabase();
     const supabaseClient = (window.supabase && SUPABASE_URL.startsWith("https://") && SUPABASE_ANON_KEY.length > 20)
       ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
       : null;
