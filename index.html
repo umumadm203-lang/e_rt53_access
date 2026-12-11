@@ -28,6 +28,21 @@
     transform: scale(0.8);
   }
 }
+  .header-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.header-logo {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  object-fit: cover;
+  background: white;
+  padding: 2px;
+  flex-shrink: 0;
+}  
    .cctv-card {
   border: 1px solid #e2e8f0;
   border-radius: 10px;
@@ -256,17 +271,21 @@
 </head>
 <body>
 
-  <header>
+<header>
+  <div class="header-brand">
+    <!-- Ganti src dengan URL gambar logo atau nama file logo di repo Anda -->
+    <img src="https://via.placeholder.com/100?text=RT53" alt="Logo RT 53" class="header-logo" />
     <div>
       <h1>e_RT53 Access</h1>
       <p id="subHeader">Sistem Informasi Rukun Tetangga</p>
       <div id="dbStatus">⏳ Menghubungkan database...</div>
     </div>
-    <div>
-      <button type="button" id="btnLoginModal" class="btn-header">Login</button>
-      <button type="button" id="btnLogout" class="btn-header hidden">Keluar</button>
-    </div>
-  </header>
+  </div>
+  <div>
+    <button type="button" id="btnLoginModal" class="btn-header">Login</button>
+    <button type="button" id="btnLogout" class="btn-header hidden">Keluar</button>
+  </div>
+</header>
 
   <main>
     <!-- BERANDA -->
